@@ -130,7 +130,9 @@ export default function Explorer() {
         ]);
         if (request !== importRequest.current) return;
 
-        const roofAssessment = evaluateRoofDataset(dataset);
+        const roofAssessment = dataset.hasMultiRoofsExtension
+          ? evaluateRoofDataset(dataset)
+          : null;
         let viewer = viewerRef.current;
         if (viewer) {
           viewer.setData(dataset);
@@ -318,6 +320,10 @@ export default function Explorer() {
               <>
                 <MenuItem value="fit">Zoom to model</MenuItem>
                 <MenuItem value="remove">Remove model</MenuItem>
+              </>
+            )}
+            {model?.roofAssessment && (
+              <>
                 <MenuSeparator />
                 <MenuGroup aria-describedby={roofCountsId}>
                   <MenuGroupLabel>Debug info</MenuGroupLabel>
@@ -330,7 +336,7 @@ export default function Explorer() {
             )}
           </MenuContent>
         </Menu>
-        {model && (
+        {model?.roofAssessment && (
           <RoofAssessment
             key={model.request}
             controller={assessmentDialog}
@@ -358,7 +364,7 @@ export default function Explorer() {
             key={model.request}
             dataset={model.dataset}
             layer={model.viewer.cityLayer}
-            roofBuildings={model.roofAssessment.buildings}
+            roofBuildings={model.roofAssessment?.buildings}
             feasibilityThreshold={model.roofRules.feasibilityThreshold}
           />
           <div className="map-footer">
@@ -370,7 +376,7 @@ export default function Explorer() {
       <input
         ref={fileInput}
         type="file"
-        accept=".city.json,.city.jsonl"
+        accept=".json,.jsonl"
         aria-label="CityJSON file"
         hidden
         onChange={onFileChange}

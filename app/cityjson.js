@@ -128,20 +128,18 @@ async function readHeightGrid(name, tiff) {
   };
 }
 
-function multiRoofsContract() {
+function modelParseOptions() {
   const buildingsById = new Map();
   const parentsByPart = new Map();
 
   return {
+    normalizeObjectHeights: terrain.heightMode === "flat",
     onSourceObjects(cityObjects) {
       for (const [id, object] of Object.entries(cityObjects)) {
         if (object.type === "Building") {
           buildingsById.set(id, object.attributes ?? {});
         } else if (object.type === "BuildingPart") {
-          parentsByPart.set(
-            id,
-            Array.isArray(object.parents) ? object.parents : [],
-          );
+          parentsByPart.set(id, object.parents ?? []);
         }
       }
     },
@@ -152,10 +150,8 @@ function multiRoofsContract() {
         );
       }
       const extension = header.extensions?.multiroofs;
-      if (!extension) {
-        throw new Error("CityJSON must declare the multiroofs extension.");
-      }
-      if (extension.version !== "0.4.0") {
+      if (extension === undefined) return dataset;
+      if (extension?.version !== "0.4.0") {
         throw new Error(
           'CityJSON must declare extensions.multiroofs.version as "0.4.0".',
         );
@@ -176,7 +172,7 @@ function multiRoofsContract() {
       if (parentsByPart.size > 0) {
         retainBuildingContext(dataset, buildingsById, parentsByPart);
       }
-      return dataset;
+      return { ...dataset, hasMultiRoofsExtension: true };
     },
   };
 }
@@ -208,26 +204,9 @@ function retainBuildingContext(dataset, buildingsById, parentsByPart) {
   }
 }
 
-const cityJsonExtension = /\.city\.(jsonl?)$/i;
-
-function modelParseOptions() {
-  return {
-    normalizeObjectHeights: terrain.heightMode === "flat",
-    ...multiRoofsContract(),
-  };
-}
-
 export async function loadModel(file, showStage) {
-  const extension = cityJsonExtension.exec(file.name)?.[1].toLowerCase();
-  if (!extension) {
-    throw new Error(
-      "Open a CityJSON file with the .city.json or .city.jsonl extension.",
-    );
-  }
-  const kind = extension === "jsonl" ? "sequence" : "document";
   const dataset = await loadCityJsonFromFile(file, {
     ...modelParseOptions(),
-    cityJsonKind: kind,
     async readText(source) {
       const text = await source.text();
       await showStage("Parsing CityJSON…");

@@ -151,21 +151,23 @@ function isFunctionMap(value) {
 function fieldGroups(dataset) {
   const keys = collectAttributeFields(dataset, displayMode);
   const { functionMetadata } = defaultRoofRules;
-  const functionFields = keys.surface.includes(rooftopFunctionAttribute)
-    ? roofFunctionKeys.map((key) => {
-        const metadata = functionMetadata[key];
-        const style = rooftopStyleByColour.get(metadata.colour);
-        return {
-          key,
-          scope: "surface",
-          value: `${rooftopFunctionGroup}/${key}`,
-          label: metadata.label,
-          rooftopFunction: true,
-          defaultPalette: style?.palette,
-          accentColor: style?.accent,
-        };
-      })
-    : [];
+  const functionFields =
+    dataset.hasMultiRoofsExtension &&
+    keys.surface.includes(rooftopFunctionAttribute)
+      ? roofFunctionKeys.map((key) => {
+          const metadata = functionMetadata[key];
+          const style = rooftopStyleByColour.get(metadata.colour);
+          return {
+            key,
+            scope: "surface",
+            value: `${rooftopFunctionGroup}/${key}`,
+            label: metadata.label,
+            rooftopFunction: true,
+            defaultPalette: style?.palette,
+            accentColor: style?.accent,
+          };
+        })
+      : [];
   if (functionFields.length) {
     keys.surface = keys.surface.filter(
       (key) => key !== rooftopFunctionAttribute,
@@ -823,7 +825,10 @@ function AttributeFieldPicker({ groups, field, onFieldChange, trigger }) {
           data-placeholder={field ? undefined : ""}
           data-rooftop-function={field?.rooftopFunction ? "" : undefined}
         >
-          {field?.label ?? "Choose a rooftop function"}
+          {field?.label ??
+            (groups.some((group) => group.value === rooftopFunctionGroup)
+              ? "Choose a rooftop function"
+              : "Choose an attribute")}
           {field?.rooftopFunction && " capacity"}
         </span>
         <FieldChevron aria-hidden="true" />

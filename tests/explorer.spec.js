@@ -286,7 +286,7 @@ test("rejects a CityJSON document that omits the CRS", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("opens .city.jsonl sequences and applies the MultiRoofs contract", async ({
+test("opens .jsonl and .city.jsonl sequences and applies the MultiRoofs contract", async ({
   page,
 }) => {
   const { CityObjects, vertices, ...header } = JSON.parse(
@@ -327,14 +327,8 @@ test("opens .city.jsonl sequences and applies the MultiRoofs contract", async ({
   await page.goto("/");
   const landing = page.getByRole("main");
   for (const [filename, contents, message] of [
-    ["sequence.city.json", valid, "Expected a CityJSON object"],
     [
-      "missing-extension.city.jsonl",
-      sequence([{ ...header, extensions: undefined }, feature, parent]),
-      "must declare the multiroofs extension",
-    ],
-    [
-      "wrong-version.city.jsonl",
+      "wrong-version.jsonl",
       sequence([
         { ...header, extensions: { multiroofs: { version: "0.3.0" } } },
         feature,
@@ -361,6 +355,34 @@ test("opens .city.jsonl sequences and applies the MultiRoofs contract", async ({
   }
   await dropModel(landing, "sequence.city.jsonl", `\r\n${valid}\r\n`);
   await expectRoofSummary(page, "2 roof surfaces found across 2 buildings");
+});
+
+test("drops standard CityJSON and keeps ordinary attribute coloring available", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const contents = cityJson([4.47, 51.917, 0]);
+  const main = page.getByRole("main");
+  await dropModel(main, "roofs.json", contents);
+
+  const plain = JSON.parse(contents);
+  delete plain.extensions;
+  plain.CityObjects.building.attributes = { height: 12 };
+  await dropModel(main, "building.json", JSON.stringify(plain));
+  await page.getByRole("button", { name: "MultiRoofs" }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Roof assessment" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const field = page.getByRole("button", { name: "Color by attribute" });
+  await expect(field).toHaveText("Choose an attribute");
+  await field.click();
+  await expect(
+    page.getByRole("treeitem", { name: "Rooftop function capacities" }),
+  ).toHaveCount(0);
+  await page.getByRole("treeitem", { name: "Object attributes" }).click();
+  await page.getByRole("treeitem", { name: "height", exact: true }).click();
+  await expect(field).toHaveText("height");
 });
 
 test("rejects incompatible MultiRoofs replacements and retains the model", async ({
@@ -986,7 +1008,7 @@ test("opens the native picker from the keyboard and removes the model", async ({
 
   await expect(page.getByLabel("CityJSON file")).toHaveAttribute(
     "accept",
-    ".city.json,.city.jsonl",
+    ".json,.jsonl",
   );
   const trigger = page.getByRole("button", { name: "MultiRoofs" });
   const icon = await trigger.locator(".menu-icon").boundingBox();
@@ -1009,7 +1031,7 @@ test("opens the native picker from the keyboard and removes the model", async ({
   await page.keyboard.press("Enter");
   const chooser = await chooserPromise;
   await chooser.setFiles({
-    name: "picked.city.json",
+    name: "picked.json",
     mimeType: "application/json",
     buffer: Buffer.from(cityJson([4.48, 51.917, 0])),
   });

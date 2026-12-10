@@ -1,5 +1,7 @@
 # MultiRoofs Explorer
 
+See the [changelog](CHANGELOG.md) for recent changes.
+
 ## Lint and format
 
 For host development, use Node.js 24. If you use Nix, run `nix develop` to enter the development shell.
@@ -16,9 +18,14 @@ Apply formatting and safe lint fixes with `npm run check:fix`. Address any remai
 ## Run the explorer
 
 Use `npm ci` and `npm run dev`, then open the local URL printed by Next.js.
-Drop a CityJSON (`.city.json`) or CityJSONSeq (`.city.jsonl`) file anywhere in the window, or use
-**MultiRoofs → Open CityJSON…**. A successful import replaces the current model
-and zooms to its extent. Files are processed in the browser.
+Drop a CityJSON or CityJSONSeq file anywhere in the window, or use
+**MultiRoofs → Open CityJSON…**. The file picker accepts `.json` and `.jsonl`,
+including `.city.json` and `.city.jsonl`. A successful import replaces the
+current model and zooms to its extent. Files are processed in the browser.
+
+Standard CityJSON supports map navigation and attribute coloring. Roof assessment
+and rooftop function coloring require the `multiroofs` extension version `0.4.0`.
+Files that declare another version show an import error.
 
 Models open in their original colors. Use the widget in the lower-left corner
 to choose an object or semantic surface attribute for coloring. Click the **X**
