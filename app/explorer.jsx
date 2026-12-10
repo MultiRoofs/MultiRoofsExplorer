@@ -148,6 +148,12 @@ export default function Explorer() {
           roofAssessment,
           roofRules: defaultRoofRules,
         });
+        if (!roofAssessment) {
+          toast.info("MultiRoofs extension missing", {
+            description:
+              "Roof assessment and rooftop function coloring are unavailable for this model.",
+          });
+        }
       } catch (error) {
         if (request === importRequest.current && !controller.signal.aborted) {
           toast.error(`Could not open ${label}`, {

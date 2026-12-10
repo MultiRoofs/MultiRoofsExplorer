@@ -369,6 +369,7 @@ test("drops standard CityJSON and keeps ordinary attribute coloring available", 
   delete plain.extensions;
   plain.CityObjects.building.attributes = { height: 12 };
   await dropModel(main, "building.json", JSON.stringify(plain));
+  await expect(page.getByText("MultiRoofs extension missing")).toBeVisible();
   await page.getByRole("button", { name: "MultiRoofs" }).click();
   await expect(
     page.getByRole("menuitem", { name: "Roof assessment" }),
