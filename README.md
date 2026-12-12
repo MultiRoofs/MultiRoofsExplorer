@@ -29,15 +29,29 @@ Files that declare another version show an import error.
 
 Models open in their original colors. Use the widget in the lower-left corner
 to choose an object or semantic surface attribute for coloring. Click the **X**
-beside the selector to clear the mapping. Drag the
-handles below the horizontal colorbar to set the mapped minimum and maximum.
-Hover over the histogram or colorbar to inspect a value. Drag across it to
-keep a range highlighted on the map, then click the chart to clear it.
+beside the selector to clear the mapping. Drag the vertical handles to the
+right of the colorbar to set the mapped minimum and maximum.
+Hover over the histogram or colorbar to inspect a value.
 For categorical fields, the scrollable legend shows each category's color and
 count. The toolbar shows the selected palette and lets you reverse it. With
 **Random** selected, click a category's swatch to edit it or use **Randomize**
 to regenerate the colors. Object attributes can come from parent objects. Each referenced
 semantic surface counts once, even if it spans several faces.
+
+Choose **Add filter → Range** below the colormapper. Use the switch to enable or
+disable a filter, or the chevron to edit or delete it. Search or browse the
+attribute picker to choose a numeric field. Drag across the histogram or move
+its handles to set the range. You can also enter exact bounds. While the editor
+is open, the map previews that filter alone in dark grey. Hover over the
+histogram to highlight values near the pointer. Move up to widen the highlight
+or down to narrow it, then click to set that range. Save to apply the filter or
+close the editor to return to the saved view.
+Each face must meet all enabled object filters on its owner and all enabled
+surface filters on its semantic surface. Either end of a range can be left
+blank. Excluded faces use the same near-white color as faces without a
+colormap value. The histogram and legend count only matching values. The
+colormap keeps its range when filters change. Turn off all filters to include
+the full model.
 
 The explorer installs its shared renderer from
 [3DGI/vimoc on GitHub](https://github.com/3DGI/vimoc). The dependency in
