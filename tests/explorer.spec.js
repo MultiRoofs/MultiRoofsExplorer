@@ -875,7 +875,7 @@ test("clears a stalled Dutch CityJSON import and lets the same file load on retr
   await expect(errors).toHaveCount(stalledRequests.length);
 });
 
-test("imports Belgian compound CRSs using the configured height mode", async ({
+test("imports Belgian CRSs using the configured height mode", async ({
   page,
 }) => {
   const horizontalGrid = "be_ign_bd72lb72_etrs89lb08.tif";
@@ -916,10 +916,18 @@ test("imports Belgian compound CRSs using the configured height mode", async ({
 
   await dropModel(
     target,
+    "lambert-72-2d.city.json",
+    cityJson([156964.706, 192378.256, 5.56], { crs: 31370, scale: [1, 1, 1] }),
+  );
+  expect(gridRequests).toEqual([horizontalGrid]);
+  expect(geoidRequests).toEqual([]);
+
+  await dropModel(
+    target,
     "lambert-2008.city.json",
     cityJson([656961.738, 692379.444, 5.56], { crs: 8370, scale: [1, 1, 1] }),
   );
-  expect(gridRequests).toEqual(expectedGrids);
+  expect(gridRequests).toEqual([horizontalGrid, ...expectedGrids]);
   expect(geoidRequests).toEqual(expectedGeoid);
 
   await dropModel(
@@ -927,7 +935,7 @@ test("imports Belgian compound CRSs using the configured height mode", async ({
     "lambert-72.city.json",
     cityJson([156964.706, 192378.256, 5.56], { crs: 6190, scale: [1, 1, 1] }),
   );
-  expect(gridRequests).toEqual([...expectedGrids, horizontalGrid]);
+  expect(gridRequests).toEqual([horizontalGrid, ...expectedGrids]);
   expect(geoidRequests).toEqual(
     heightMode === "egm2008"
       ? [...expectedGeoid, "/test-geoid/5/16/10.png"]

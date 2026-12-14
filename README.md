@@ -82,8 +82,8 @@ to choose how object heights are displayed.
 See the [map configuration](app/map-config.js) and the
 [height placement ADR](docs/adr/0001-cityjson-heights-over-terrain.md).
 
-Dutch RD New uses the [NSGI RDTRANS2018 grid](https://cdn.proj.org/nl_nsgi_README.txt)
-and Belgian Lambert 72 uses the [Belgian IGN horizontal grid](https://cdn.proj.org/be_ign_README.txt)
+Dutch RD New (EPSG:28992, EPSG:7415) uses the [NSGI RDTRANS2018 grid](https://cdn.proj.org/nl_nsgi_README.txt)
+and Belgian Lambert 72 (EPSG:31370, EPSG:6190) uses the [Belgian IGN horizontal grid](https://cdn.proj.org/be_ign_README.txt)
 in all modes.
 
 | Area | Compound CRS | Vertical datum | National grid |
