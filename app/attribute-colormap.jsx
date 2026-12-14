@@ -9,7 +9,6 @@ import {
   ColorPickerSlider,
   ColorPickerSliderThumb,
 } from "@ui-sdk/react/color-picker";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
 import {
   Popover,
   PopoverClose,
@@ -25,10 +24,9 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@ui-sdk/react/select";
-import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
-import { ArrowLeftRight, ChevronDown, Shuffle, X } from "lucide-react";
+import { ArrowLeftRight, ChevronUp, Shuffle, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   analyzeAttributeValues,
@@ -157,16 +155,12 @@ function filterLegend(model, matches, scope) {
   }
   return {
     ...legend,
-    categories: model.categories
-      .filter(({ index }) => counts[index])
-      .map((category) => ({ ...category, count: counts[category.index] })),
+    categories: model.categories.filter(({ index }) => counts[index]),
   };
 }
 
-function palettePreview(model, colors) {
-  if (model.kind === "continuous") return rampBackground(colors, fullRange);
-
-  const samples = model.categories.slice(0, 8);
+function categoryPalettePreview(categories) {
+  const samples = categories.slice(0, 8);
   if (samples.length === 1) return samples[0].color;
 
   const bands = samples.map(({ color }, index) => {
@@ -183,7 +177,6 @@ function RoofCapacityLegend({ model, colors, threshold }) {
     <figure
       className="continuous-legend roof-capacity-legend"
       aria-label="Value distribution"
-      data-orientation="vertical"
       style={{ "--capacity-threshold": `${100 * threshold}%` }}
     >
       <div className="roof-capacity-plot">
@@ -246,15 +239,18 @@ function CategoryColor({ category, onColorChange }) {
 }
 
 function CategoryLegend({ model, onCategoryColorChange }) {
-  const maxCount = model.categories.reduce(
-    (max, category) => Math.max(max, category.count),
-    model.missingCount,
-  );
   return (
     <figure className="category-legend" aria-label="Category colors">
       <ul className="category-list">
         {model.categories.map((category) => (
           <li key={category.key}>
+            <span
+              className="category-label"
+              data-angled={Array.from(category.label).length > 1 || undefined}
+              title={category.label}
+            >
+              {category.label}
+            </span>
             <CategoryColor
               category={category}
               onColorChange={
@@ -262,17 +258,14 @@ function CategoryLegend({ model, onCategoryColorChange }) {
                 ((color) => onCategoryColorChange(category.index, color))
               }
             />
-            <span className="category-label" title={category.label}>
-              {category.label}
-            </span>
-            <CategoryCount count={category.count} maxCount={maxCount} />
           </li>
         ))}
         {model.missingCount > 0 && (
           <li>
+            <span className="category-label" data-angled="">
+              Missing
+            </span>
             <ColorSwatch color={missingAttributeColor} />
-            <span className="category-label">Missing</span>
-            <CategoryCount count={model.missingCount} maxCount={maxCount} />
           </li>
         )}
       </ul>
@@ -280,28 +273,18 @@ function CategoryLegend({ model, onCategoryColorChange }) {
   );
 }
 
-function CategoryCount({ count, maxCount }) {
-  return (
-    <>
-      <span className="count-track" aria-hidden="true">
-        <span style={{ width: `${(100 * count) / maxCount}%` }} />
-      </span>
-      <span className="category-count">{count}</span>
-    </>
-  );
-}
-
 export function AttributeColormap({
   dataset,
   groups,
+  field,
+  onFieldChange,
   matches,
   previewColors,
   layer,
   roofBuildings,
+  loadBearingOnly,
   feasibilityThreshold,
 }) {
-  const [field, setField] = useState(null);
-  const [loadBearingOnly, setLoadBearingOnly] = useState(true);
   const fieldTrigger = useRef(null);
   const [palettes, setPalettes] = useState({});
   const [reversals, setReversals] = useState({});
@@ -412,24 +395,26 @@ export function AttributeColormap({
       data-rooftop-function={rooftopFunction ? "" : undefined}
       style={{ "--roof-chart-accent": field?.accentColor }}
     >
-      <h2 className="analysis-title">Colormap</h2>
+      <AttributeFieldPicker
+        label="Color by attribute"
+        openAbove
+        treeLabel="Coloring options"
+        placeholder={
+          groups.some((group) => group.value === rooftopFunctionGroup)
+            ? "Choose a rooftop function"
+            : "Choose an attribute"
+        }
+        groups={groups}
+        field={field}
+        onFieldChange={onFieldChange}
+        trigger={fieldTrigger}
+      />
       {model && rooftopFunction && (
-        <>
-          <RoofCapacityLegend
-            model={legend}
-            colors={colors}
-            threshold={feasibilityThreshold}
-          />
-          <Field className="roof-load-filter">
-            <FieldLabel>Load-bearing check</FieldLabel>
-            <Switch
-              checked={loadBearingOnly}
-              onCheckedChange={setLoadBearingOnly}
-            >
-              <SwitchThumb />
-            </Switch>
-          </Field>
-        </>
+        <RoofCapacityLegend
+          model={legend}
+          colors={colors}
+          threshold={feasibilityThreshold}
+        />
       )}
       {model &&
         !rooftopFunction &&
@@ -437,9 +422,9 @@ export function AttributeColormap({
           <ContinuousLegend
             key={field.value}
             model={legend}
+            compact
             colors={colors}
             range={range}
-            orientation="vertical"
             onRangeChange={(value) =>
               setRanges((current) => ({ ...current, [field.value]: value }))
             }
@@ -450,120 +435,112 @@ export function AttributeColormap({
             onCategoryColorChange={editable ? changeCategoryColor : undefined}
           />
         ))}
-      {model && !rooftopFunction && (
+      {field && (
         <div className="colormap-settings">
-          <Toolbar className="colormap-actions" aria-label="Colormap controls">
-            <Select
-              value={palette}
-              onValueChange={(value) =>
-                value &&
-                setPalettes((current) => ({
-                  ...current,
-                  [kind]: value,
-                }))
-              }
+          {model && !rooftopFunction && (
+            <Toolbar
+              className="colormap-actions"
+              aria-label="Colormap controls"
             >
-              <ToolbarButton
-                render={<SelectTrigger />}
-                className="palette-trigger"
-                aria-label="Color palette"
-                title={`Color palette (${formatColorMapName(palette)})`}
-              >
-                <span
-                  className="palette-sample"
-                  style={{ background: palettePreview(model, colors) }}
-                  aria-hidden="true"
-                />
-                <span className="palette-name">
-                  {formatColorMapName(palette)}
-                </span>
-                <ChevronDown className="palette-chevron" aria-hidden="true" />
-              </ToolbarButton>
-              <SelectContent
-                className="colormap-menu"
-                side="top"
-                align="start"
-                sideOffset={6}
-              >
-                {palettesForField.map((group) => (
-                  <SelectGroup key={group.label}>
-                    <SelectGroupLabel>{group.label}</SelectGroupLabel>
-                    {group.options.map((id) => (
-                      <SelectItem key={id} value={id}>
-                        <span
-                          className="palette-sample"
-                          style={{
-                            background:
-                              getColorMapPreviewBackground(id) ?? undefined,
-                          }}
-                        />
-                        {formatColorMapName(id)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                ))}
-              </SelectContent>
-            </Select>
-            {editable ? (
-              <ToolbarButton
-                className="palette-action"
-                title="Randomize category colors"
-                aria-label="Randomize category colors"
-                onClick={() =>
-                  setRandomSettings((current) => ({
+              <Select
+                value={palette}
+                onValueChange={(value) =>
+                  value &&
+                  setPalettes((current) => ({
                     ...current,
-                    [field.value]: { seed: random.seed + 1, overrides: {} },
+                    [kind]: value,
                   }))
                 }
               >
-                <Shuffle aria-hidden="true" />
-              </ToolbarButton>
-            ) : (
-              <Toggle
-                className="palette-action"
-                aria-label="Reverse colormap"
-                title="Reverse colormap"
-                pressed={reversed}
-                onPressedChange={(pressed) =>
-                  setReversals((current) => ({
-                    ...current,
-                    [kind]: pressed,
-                  }))
-                }
-              >
-                <ArrowLeftRight aria-hidden="true" />
-              </Toggle>
-            )}
-          </Toolbar>
+                <ToolbarButton
+                  render={<SelectTrigger />}
+                  className="palette-trigger"
+                  aria-label="Color palette"
+                  title={`Color palette (${formatColorMapName(palette)})`}
+                >
+                  <span
+                    className="palette-sample"
+                    style={{
+                      background:
+                        model.kind === "categorical"
+                          ? categoryPalettePreview(model.categories)
+                          : rampBackground(colors, fullRange),
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span className="sr-only">{formatColorMapName(palette)}</span>
+                  <ChevronUp aria-hidden="true" />
+                </ToolbarButton>
+                <SelectContent
+                  className="colormap-menu"
+                  side="top"
+                  align="start"
+                  sideOffset={6}
+                >
+                  {palettesForField.map((group) => (
+                    <SelectGroup key={group.label}>
+                      <SelectGroupLabel>{group.label}</SelectGroupLabel>
+                      {group.options.map((id) => (
+                        <SelectItem key={id} value={id}>
+                          <span
+                            className="palette-sample"
+                            style={{
+                              background:
+                                getColorMapPreviewBackground(id) ?? undefined,
+                            }}
+                          />
+                          {formatColorMapName(id)}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
+                </SelectContent>
+              </Select>
+              {editable ? (
+                <ToolbarButton
+                  className="palette-action"
+                  title="Randomize category colors"
+                  aria-label="Randomize category colors"
+                  onClick={() =>
+                    setRandomSettings((current) => ({
+                      ...current,
+                      [field.value]: { seed: random.seed + 1, overrides: {} },
+                    }))
+                  }
+                >
+                  <Shuffle aria-hidden="true" />
+                </ToolbarButton>
+              ) : (
+                <Toggle
+                  className="palette-action"
+                  aria-label="Reverse colormap"
+                  title="Reverse colormap"
+                  pressed={reversed}
+                  onPressedChange={(pressed) =>
+                    setReversals((current) => ({
+                      ...current,
+                      [kind]: pressed,
+                    }))
+                  }
+                >
+                  <ArrowLeftRight aria-hidden="true" />
+                </Toggle>
+              )}
+            </Toolbar>
+          )}
+          <Button
+            className="clear-colormap"
+            aria-label="Clear colormap"
+            title="Clear colormap"
+            onClick={() => {
+              fieldTrigger.current?.focus();
+              onFieldChange(null);
+            }}
+          >
+            <X aria-hidden="true" />
+          </Button>
         </div>
       )}
-      <div className="attribute-colormap-fields">
-        <Button
-          className="clear-colormap"
-          aria-label="Clear colormap"
-          title="Clear colormap"
-          disabled={!field}
-          onClick={() => {
-            fieldTrigger.current?.focus();
-            setField(null);
-          }}
-        >
-          <X aria-hidden="true" />
-        </Button>
-        <AttributeFieldPicker
-          label="Color by attribute"
-          treeLabel="Coloring options"
-          placeholder={
-            groups.some((group) => group.value === rooftopFunctionGroup)
-              ? "Choose a rooftop function"
-              : "Choose an attribute"
-          }
-          groups={groups}
-          field={field}
-          onFieldChange={setField}
-          trigger={fieldTrigger}
-        />
-      </div>
     </section>
   );
 }

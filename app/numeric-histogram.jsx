@@ -131,11 +131,10 @@ export function HistogramRamp({ model, colors, range, activeBand }) {
   );
 }
 
-function hoverWindow(chart, x, y, vertical) {
+function hoverWindow(chart, x, y) {
   const { width, top, height, positionAt } = chartScale(chart);
   if (!width || !height) return null;
   const heightFraction = Math.max(0, Math.min(1, 1 - (y - top) / height));
-  if (vertical) return { position: heightFraction, band: null };
   const position = positionAt(x);
   const narrowRadius = hoverBandWidth / (2 * width);
   const wideRadius = Math.max(narrowRadius, 0.25);
@@ -154,7 +153,7 @@ function ColorBandChart({
   onBandChange,
   onBandPreview,
   chartLabel,
-  vertical,
+  children,
 }) {
   const stopDrag = useRef(null);
   const hoverFrame = useRef(null);
@@ -171,7 +170,7 @@ function ColorBandChart({
   );
 
   const selected = draft ?? (hover ? null : band);
-  const activeBand = draft ?? hover?.band ?? band;
+  const activeBand = onBandChange ? (draft ?? hover?.band ?? band) : null;
   const hoverPosition = hover?.position ?? null;
   const [from, to] = selected ?? [hoverPosition, hoverPosition];
   const showBounds = selected && model.dataMin !== model.dataMax;
@@ -198,7 +197,7 @@ function ColorBandChart({
     if (stopDrag.current || pointerType === "touch") return;
     cancelAnimationFrame(hoverFrame.current);
     hoverFrame.current = requestAnimationFrame(() => {
-      updateHover(hoverWindow(currentTarget, clientX, clientY, vertical));
+      updateHover(hoverWindow(currentTarget, clientX, clientY));
     });
   }
 
@@ -289,18 +288,20 @@ function ColorBandChart({
               aria-hidden="true"
             />
           )}
-          {showBounds && to - from >= 0.35 ? (
-            <>
-              <BandLabel position={from}>{minLabel}</BandLabel>
-              <BandLabel position={to}>{maxLabel}</BandLabel>
-            </>
-          ) : (
-            <BandLabel position={(from + to) / 2}>
-              {showBounds ? `${minLabel} – ${maxLabel}` : minLabel}
-            </BandLabel>
-          )}
+          {(draft || hover) &&
+            (showBounds && to - from >= 0.35 ? (
+              <>
+                <BandLabel position={from}>{minLabel}</BandLabel>
+                <BandLabel position={to}>{maxLabel}</BandLabel>
+              </>
+            ) : (
+              <BandLabel position={(from + to) / 2}>
+                {showBounds ? `${minLabel} – ${maxLabel}` : minLabel}
+              </BandLabel>
+            ))}
         </>
       )}
+      {children}
     </Chart>
   );
 }
@@ -312,27 +313,53 @@ export function ContinuousLegend({
   onBandPreview,
   chartLabel,
   rangeLabel = "Mapped",
-  orientation = "horizontal",
+  compact = false,
   rampRange = range,
   minStepsBetweenThumbs = 1,
   band,
   onBandChange,
   onRangeChange,
+  children,
 }) {
   if (!model.bins.length) {
-    return <p className="colormap-empty">No values</p>;
+    return (
+      <>
+        <p className="colormap-empty">No values</p>
+        {children}
+      </>
+    );
   }
   const constant = model.dataMin === model.dataMax;
   const formatStep = (step) => formatValue(valueAt(model, step));
   const [min, max] = range;
   const labelsClose = max - min < rangeSteps / 5;
+  const midpoint = (min + max) / 2;
+  const slider = !constant && (
+    <Slider
+      className="domain-slider"
+      aria-label={`${rangeLabel} range`}
+      orientation="horizontal"
+      min={0}
+      max={rangeSteps}
+      minStepsBetweenThumbs={minStepsBetweenThumbs}
+      format={formatStep}
+      value={range}
+      onValueChange={onRangeChange}
+    >
+      <SliderControl>
+        <SliderTrack>
+          <SliderThumb index={0} aria-label={`${rangeLabel} minimum`} />
+          <SliderThumb index={1} aria-label={`${rangeLabel} maximum`} />
+        </SliderTrack>
+      </SliderControl>
+    </Slider>
+  );
 
   return (
     <figure
       className="continuous-legend"
       aria-label="Value distribution"
-      data-orientation={orientation}
-      data-constant={constant || undefined}
+      data-compact={compact || undefined}
     >
       <div className="continuous-plot">
         <ColorBandChart
@@ -343,48 +370,56 @@ export function ContinuousLegend({
           onBandPreview={onBandPreview}
           band={band}
           onBandChange={onBandChange}
-          vertical={orientation === "vertical"}
-        />
-        {!constant && (
-          <Slider
-            className="domain-slider"
-            aria-label={`${rangeLabel} range`}
-            orientation={orientation}
-            min={0}
-            max={rangeSteps}
-            minStepsBetweenThumbs={minStepsBetweenThumbs}
-            format={formatStep}
-            value={range}
-            onValueChange={onRangeChange}
-          >
-            <SliderControl>
-              <SliderTrack>
-                <SliderThumb index={0} aria-label={`${rangeLabel} minimum`} />
-                <SliderThumb index={1} aria-label={`${rangeLabel} maximum`} />
-              </SliderTrack>
-            </SliderControl>
-          </Slider>
-        )}
-        <div className="range-labels" data-close={labelsClose || undefined}>
-          {!constant && (
-            <span
-              title={`${rangeLabel} minimum`}
-              style={{ "--range-position": `${(100 * min) / rangeSteps}%` }}
-            >
-              {formatStep(min)}
-            </span>
+        >
+          {compact && !constant && (
+            <>
+              <div className="range-ticks" aria-hidden="true">
+                {[0.25, 0.5, 0.75].map((fraction) => (
+                  <span
+                    key={fraction}
+                    style={{
+                      insetInlineStart: `${(100 * (min + (max - min) * fraction)) / rangeSteps}%`,
+                    }}
+                  />
+                ))}
+              </div>
+              {slider}
+            </>
           )}
-          <span
-            title={`${rangeLabel} maximum`}
-            style={{
-              "--range-position": `${constant ? 0 : (100 * max) / rangeSteps}%`,
-            }}
-          >
-            {formatStep(max)}
-          </span>
-        </div>
+        </ColorBandChart>
+        {!compact && slider}
+        {children ?? (
+          <div className="range-labels" data-close={labelsClose || undefined}>
+            {!constant && (
+              <span
+                title={`${rangeLabel} minimum`}
+                style={{ "--range-position": `${(100 * min) / rangeSteps}%` }}
+              >
+                {formatStep(min)}
+              </span>
+            )}
+            {compact && !constant && max - min >= rangeSteps / 2 && (
+              <span
+                title={`${rangeLabel} midpoint`}
+                style={{
+                  "--range-position": `${(100 * midpoint) / rangeSteps}%`,
+                }}
+              >
+                {formatStep(midpoint)}
+              </span>
+            )}
+            <span
+              title={`${rangeLabel} maximum`}
+              style={{
+                "--range-position": `${constant ? 0 : (100 * max) / rangeSteps}%`,
+              }}
+            >
+              {formatStep(max)}
+            </span>
+          </div>
+        )}
       </div>
-      {model.missingCount > 0 && (
+      {compact && model.missingCount > 0 && (
         <figcaption className="missing-values">
           <ColorSwatch color={missingAttributeColor} />
           {model.missingCount} missing

@@ -36,7 +36,7 @@ function isCompactMenuOnServer() {
   return false;
 }
 
-export function useCompactMenu() {
+function useCompactMenu() {
   return useSyncExternalStore(
     subscribeToCompactMenu,
     isCompactMenu,
@@ -63,9 +63,15 @@ export function AttributeFieldPicker({
   label,
   treeLabel,
   placeholder = "Choose an attribute",
+  className = "field-selector",
+  finalFocus,
+  onOpen,
+  openAbove = false,
 }) {
   const compactMenu = useCompactMenu();
-  const FieldChevron = compactMenu ? ChevronUp : ChevronRight;
+  const above = openAbove || compactMenu;
+  const FieldChevron = above ? ChevronUp : ChevronRight;
+  const selectsField = field !== undefined;
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState([rooftopFunctionGroup]);
   const [query, setQuery] = useState("");
@@ -86,7 +92,8 @@ export function AttributeFieldPicker({
 
   function changeOpen(nextOpen) {
     setOpen(nextOpen);
-    if (!nextOpen) setQuery("");
+    if (nextOpen) onOpen?.();
+    else setQuery("");
   }
 
   function chooseField(value, details) {
@@ -114,14 +121,10 @@ export function AttributeFieldPicker({
 
   return (
     <Popover open={open} onOpenChange={changeOpen}>
-      <PopoverTrigger
-        ref={trigger}
-        aria-label={label}
-        className="field-selector"
-      >
+      <PopoverTrigger ref={trigger} aria-label={label} className={className}>
         <span
           className="field-selection"
-          data-placeholder={field ? undefined : ""}
+          data-placeholder={field === null ? "" : undefined}
           data-rooftop-function={field?.rooftopFunction ? "" : undefined}
         >
           {field?.label ?? placeholder}
@@ -131,26 +134,30 @@ export function AttributeFieldPicker({
       </PopoverTrigger>
       <PopoverContent
         className="attribute-menu"
-        side={compactMenu ? "top" : "right"}
-        align={compactMenu ? "start" : "end"}
+        side={above ? "top" : "right"}
+        align={above ? "start" : "end"}
         sideOffset={8}
         initialFocus={() => searchInput.current}
+        finalFocus={finalFocus}
       >
-        {results?.length === 0 ? (
+        {fields.length === 0 || results?.length === 0 ? (
           <output className="attribute-search-empty">
-            No matching attributes.
+            {fields.length === 0
+              ? "No attributes available."
+              : "No matching attributes."}
           </output>
         ) : (
           <Tree
             aria-label={treeLabel}
             controller={tree}
             items={results ?? groups}
-            mode="single"
+            mode={selectsField ? "single" : "none"}
             activation="manual"
-            value={field?.value ?? null}
-            onValueChange={chooseField}
+            value={selectsField ? (field?.value ?? null) : undefined}
+            onValueChange={selectsField ? chooseField : undefined}
             onAction={(value) => {
-              if (value === field?.value) changeOpen(false);
+              if (!selectsField) chooseField(value);
+              else if (value === field?.value) changeOpen(false);
             }}
             expanded={expanded}
             onExpandedChange={setExpanded}

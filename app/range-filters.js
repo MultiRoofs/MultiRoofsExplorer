@@ -74,6 +74,7 @@ export function indexFilterModel(dataset, groups) {
     fields,
     groups: numericGroups,
     columns,
+    histograms: new Map(),
   };
 }
 
