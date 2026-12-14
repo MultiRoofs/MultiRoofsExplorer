@@ -4,6 +4,10 @@
 
 ### Added
 
+- Filter the map by numeric CityJSON attributes or rooftop function capacities.
+  Enabled filters combine with AND. Excluded objects and surfaces stay visible
+  in a subdued color.
+
 - Open standard CityJSON and CityJSONSeq files from the file picker or by
   dropping them onto the explorer. Files without the MultiRoofs extension
   support map navigation and coloring by object or surface attributes. Roof

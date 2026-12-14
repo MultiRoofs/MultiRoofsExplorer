@@ -1172,6 +1172,306 @@ async function registerAgentTools(page) {
   });
 }
 
+test("requires every enabled range filter to pass", async ({ page }) => {
+  await registerAgentTools(page);
+  await page.goto("/");
+  const source = JSON.parse(cityJson([4.47, 51.917, 0]));
+  const building = source.CityObjects.building;
+  building.attributes = { height: 35 };
+  building.geometry[0].semantics = {
+    surfaces: [
+      { type: "GroundSurface" },
+      { type: "WallSurface", pitch: 10 },
+      { type: "RoofSurface", pitch: 30, "mr_roof-gradient": 62 },
+    ],
+    values: [[0, 1, 1, 1, null, 2]],
+  };
+  source.CityObjects.part = {
+    type: "BuildingPart",
+    parents: ["building"],
+    geometry: building.geometry,
+  };
+  building.children = ["part"];
+  delete building.geometry;
+  const main = page.getByRole("main");
+  await dropModel(main, "filter.city.json", JSON.stringify(source));
+
+  const viewport = page.viewportSize();
+  const roof = {
+    x: Math.floor(viewport.width / 2) - 8,
+    y: Math.floor(viewport.height / 4),
+    width: 16,
+    height: 16,
+  };
+  const renderedRoof = () => page.screenshot({ clip: roof });
+  const defaultRoof = await renderedRoof();
+
+  const colorField = page.getByRole("button", { name: "Color by attribute" });
+  await colorField.click();
+  await page.getByRole("treeitem", { name: "Surface attributes" }).click();
+  await page.getByRole("treeitem", { name: "type", exact: true }).click();
+  const legend = page.getByRole("figure", { name: "Category colors" });
+  await expect(legend).toContainText("WallSurface");
+  const savedColormapRoof = await renderedRoof();
+
+  const filterButton = page.getByRole("button", {
+    name: "Filters",
+    exact: true,
+  });
+  const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+  const badge = filterButton.locator(".filter-badge");
+  await expect(panel).toBeHidden();
+  async function openFilters() {
+    if (!(await panel.isVisible())) await filterButton.click();
+    await expect(panel).toHaveAttribute("data-side", "top");
+  }
+  await openFilters();
+  const add = panel.getByRole("button", { name: "Add filter" });
+  const editor = panel.getByRole("region", {
+    name: /^Edit filter \d+ for /,
+  });
+  const editPitch = panel.getByRole("button", {
+    name: "Edit filter 1 for pitch",
+  });
+  const pitchFilter = panel.getByRole("switch", {
+    name: "Enable filter 1 for pitch",
+  });
+  const filterTree = page.getByRole("tree", { name: "Filter attributes" });
+  const filterSearch = page.getByRole("textbox", { name: "Search attributes" });
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+  async function openFilterAttributes(side = "right") {
+    await openFilters();
+    await add.press("Enter");
+    await expect(page.locator(".attribute-menu")).toHaveAttribute(
+      "data-side",
+      side,
+    );
+    await expect(filterSearch).toBeFocused();
+  }
+  async function expectOpenedFilter(header) {
+    await expect(header).toHaveAttribute("aria-expanded", "true");
+    await expect(editor).toBeVisible();
+    await expect(header).toBeFocused();
+    const headerBox = await header.boundingBox();
+    expect((await editor.boundingBox()).y).toBeGreaterThanOrEqual(
+      headerBox.y + headerBox.height,
+    );
+  }
+  const histogram = editor.getByRole("figure", { name: "Value distribution" });
+  const minimum = histogram.getByRole("textbox", { name: "Minimum" });
+  const maximum = histogram.getByRole("textbox", { name: "Maximum" });
+  const apply = editor.getByRole("button", { name: "Apply" });
+  await openFilterAttributes();
+  await expect(
+    filterTree.getByRole("treeitem", { name: "Surface attributes" }),
+  ).toBeVisible();
+  await expect(editor).toBeHidden();
+  await filterSearch.fill("type");
+  await expect(page.getByText("No matching attributes.")).toBeVisible();
+  await filterSearch.fill("pitch");
+  await filterSearch.press("Enter");
+  await expectOpenedFilter(editPitch);
+  await expect(pitchFilter).toBeChecked();
+  await expect(badge).toHaveText("1");
+  await expect(panel).not.toContainText(/\d+ of \d+ (objects|surfaces)/);
+  await expect(minimum).toHaveValue("10");
+  await expect(maximum).toHaveValue("30");
+  await expect(
+    editor.getByRole("button", { name: "Filter attribute" }),
+  ).toHaveCount(0);
+  await expect(editor.getByRole("button", { name: "Cancel" })).toHaveCount(0);
+  await expect(editor.locator(".missing-values")).toHaveCount(0);
+  await expect(histogram.locator(".range-labels")).toHaveCount(0);
+  await expect(histogram.locator(".colormap-band-label")).toHaveCount(0);
+  await expect
+    .poll(async () => (await renderedRoof()).equals(savedColormapRoof))
+    .toBe(false);
+  await maximum.fill("29");
+  await page.mouse.click(viewport.width / 2, viewport.height / 2);
+  await expect(editor).toBeVisible();
+  await expect(maximum).toHaveValue("29");
+  await minimum.fill("");
+  await maximum.fill("");
+  await apply.click();
+  await expect(editor.getByRole("alert")).toBeVisible();
+  await minimum.fill("10");
+  await maximum.fill("30");
+  const minHandle = histogram.getByRole("slider", { name: "Filter minimum" });
+  await minHandle.press("ArrowRight");
+  await expect(minimum).toHaveValue("10.02");
+  await expect(maximum).toHaveValue("30");
+  await expect(histogram.locator(".color-ramp")).toHaveCSS(
+    "background-image",
+    /rgb\(64, 64, 64\)/,
+  );
+  const plot = await histogram.locator(".continuous-chart").boundingBox();
+  const previewRoof = await renderedRoof();
+  await page.mouse.move(plot.x + plot.width / 2, plot.y + 1);
+  await expect(histogram.locator(".colormap-hover")).toHaveCount(0);
+  await expect(histogram.locator(".colormap-band-label")).toHaveCount(0);
+  await expect(histogram.locator(".colormap-band")).toBeVisible();
+  expect((await renderedRoof()).equals(previewRoof)).toBe(true);
+  await page.mouse.click(plot.x + plot.width / 2, plot.y + 1);
+  await expect(minimum).toHaveValue("10.02");
+  await expect(maximum).toHaveValue("30");
+
+  await page.mouse.move(plot.x + plot.width * 0.15, plot.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(plot.x + plot.width * 0.65, plot.y + 8, { steps: 4 });
+  await expect(histogram.locator(".colormap-band")).toBeVisible();
+  await expect(histogram.locator(".colormap-band-label")).toHaveCount(2);
+  await page.mouse.up();
+  expect(Number(await minimum.inputValue())).toBeCloseTo(13, 0);
+  expect(Number(await maximum.inputValue())).toBeCloseTo(23, 0);
+  const act = await page.evaluate(() =>
+    window.appTools.get("act")({
+      steps: [{ ref: "Minimum", action: "setValue", args: ["30"] }],
+    }),
+  );
+  expect(act.structuredContent?.ok ?? act.ok, JSON.stringify(act)).toBe(true);
+  await expect(minimum).toHaveValue("30");
+  await maximum.fill("30");
+  await apply.click();
+  await expect(badge).toHaveText("1");
+  const titleBox = await panel
+    .getByRole("heading", { name: "Filters" })
+    .boundingBox();
+  await expect(editPitch).toHaveAttribute("aria-expanded", "false");
+  await expect(editPitch).toBeFocused();
+  const rowBox = await editPitch.boundingBox();
+  const addBox = await add.boundingBox();
+  expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(rowBox.y);
+  expect(addBox.y).toBeGreaterThan(rowBox.y);
+  await expect(legend).toContainText("RoofSurface");
+  await expect(legend).not.toContainText("WallSurface");
+  await expect
+    .poll(async () => (await renderedRoof()).equals(savedColormapRoof))
+    .toBe(true);
+
+  await colorField.click();
+  await page.getByRole("treeitem", { name: "pitch", exact: true }).click();
+  const colorLegend = page.getByRole("figure", { name: "Value distribution" });
+  const mappedMin = colorLegend.getByTitle("Mapped minimum");
+  const mappedMax = colorLegend.getByTitle("Mapped maximum");
+  await expect(mappedMin).toHaveText("10");
+  await expect(mappedMax).toHaveText("30");
+  await expect(colorLegend.getByTitle("10–20 (0)")).toHaveCount(1);
+  await colorLegend
+    .getByRole("slider", { name: "Mapped minimum" })
+    .press("ArrowRight");
+  await expect(mappedMin).toHaveText("10.02");
+
+  await openFilterAttributes();
+  await filterTree.getByRole("treeitem", { name: "Object attributes" }).click();
+  await filterTree
+    .getByRole("treeitem", { name: "height", exact: true })
+    .click();
+  const editHeight = panel.getByRole("button", {
+    name: "Edit filter 2 for height",
+  });
+  await expectOpenedFilter(editHeight);
+  await expect(badge).toHaveText("2");
+  await expect(minimum).toHaveValue("35");
+  await expect(maximum).toHaveValue("35");
+  await editHeight.click();
+  await expect(mappedMin).toHaveText("10.02");
+  await expect(pitchFilter).toHaveCSS("background-color", "rgb(47, 89, 74)");
+  await pitchFilter.press("Space");
+  await expect(editPitch).toHaveAttribute("aria-expanded", "false");
+  await expect(pitchFilter).toHaveCSS("background-color", "rgb(237, 240, 235)");
+  await expect(colorLegend.getByTitle("10–20 (1)")).toHaveCount(1);
+  await expect(mappedMin).toHaveText("10.02");
+  await pitchFilter.press("Space");
+  await editHeight.click();
+  await expect(minimum).toHaveValue("35");
+  await expect(maximum).toHaveValue("35");
+  await minimum.fill("36");
+  await maximum.fill("");
+  await apply.click();
+  await expect(colorLegend.getByTitle("20–30 (0)")).toHaveCount(1);
+  await expect(mappedMin).toHaveText("10.02");
+  await expect(mappedMax).toHaveText("30");
+  await expect
+    .poll(async () => (await renderedRoof()).equals(previewRoof))
+    .toBe(false);
+  const excludedRoof = await renderedRoof();
+  await editHeight.click();
+  await expect(editHeight).toHaveAttribute("aria-expanded", "true");
+  await editPitch.press("Enter");
+  await expect(editHeight).toHaveAttribute("aria-expanded", "false");
+  await expect
+    .poll(async () => (await renderedRoof()).equals(previewRoof))
+    .toBe(true);
+  await editPitch.click();
+  await expect
+    .poll(async () => (await renderedRoof()).equals(excludedRoof))
+    .toBe(true);
+  await panel
+    .getByRole("switch", { name: "Enable filter 2 for height" })
+    .press("Space");
+
+  await page.getByRole("button", { name: "Clear colormap" }).click();
+  await expect(
+    page.getByRole("toolbar", { name: "Colormap controls" }),
+  ).toBeHidden();
+  await expect
+    .poll(async () => (await renderedRoof()).equals(defaultRoof))
+    .toBe(false);
+  const matchingRoof = await renderedRoof();
+
+  await openFilters();
+  await editPitch.click();
+  await minimum.fill("31");
+  await maximum.fill("");
+  await apply.click();
+  await expect
+    .poll(async () => (await renderedRoof()).equals(matchingRoof))
+    .toBe(false);
+  await editPitch.click();
+  await editor
+    .getByRole("button", { name: "Delete filter 1 for pitch" })
+    .click();
+  await expect
+    .poll(async () => (await renderedRoof()).equals(defaultRoof))
+    .toBe(true);
+
+  await openFilterAttributes();
+  await filterSearch.fill("pitch");
+  await filterSearch.press("Enter");
+  const thirdFilter = panel.getByRole("button", {
+    name: "Edit filter 3 for pitch",
+  });
+  await expect
+    .poll(async () => (await renderedRoof()).equals(defaultRoof))
+    .toBe(false);
+  await minimum.fill("31");
+  await maximum.fill("");
+  await thirdFilter.press("Enter");
+  await expect(editor).toBeHidden();
+  await expect(thirdFilter).toBeFocused();
+  await expect(badge).toHaveText("2");
+  await thirdFilter.press("Enter");
+  await expect(minimum).toHaveValue("10");
+  await expect(maximum).toHaveValue("30");
+  await dropModel(main, "replacement.json", JSON.stringify(source));
+  await expect(badge).toHaveCount(0);
+  await openFilters();
+  await expect(panel.getByRole("switch")).toHaveCount(0);
+  await expect(panel).toHaveText(/^Filters\s*Add filter$/);
+  await page.setViewportSize({ width: 320, height: 660 });
+  await openFilterAttributes("top");
+  await filterSearch.fill("pitch");
+  await filterSearch.press("Enter");
+  await expect(histogram).toBeVisible();
+  await editor
+    .getByRole("button", { name: "Delete filter 1 for pitch" })
+    .click();
+  await expect(panel).toHaveText(/^Filters\s*Add filter$/);
+  await panel.getByRole("button", { name: "Close filters" }).click();
+  await expect(panel).toBeHidden();
+  await expect(filterButton).toBeFocused();
+});
+
 test("explains single-capacity assessments after import", async ({ page }) => {
   await page.setViewportSize({ width: 550, height: 660 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1415,15 +1715,28 @@ test("uses fixed palettes for rooftop functions", async ({ page }) => {
       .locator(".legend-swatch"),
   ).toHaveCSS("background-color", "rgb(254, 196, 79)");
   await search.press("Escape");
+
+  await selectFunction("Nature · semi-intensive");
+  const fieldLabel = field.locator(".field-selection");
+  await expect(fieldLabel).toHaveText("Nature · semi-intensive capacity");
+  expect(
+    await fieldLabel.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const lines = new Set(
+        Array.from(range.getClientRects(), ({ top }) => top),
+      );
+      return lines.size === 1 && element.scrollWidth <= element.clientWidth;
+    }),
+  ).toBe(true);
 });
 
-test("selects rooftop capacity bands and filters colors by load-bearing capacity", async ({
+test("shows rooftop capacity distribution and filters colors by load-bearing capacity", async ({
   page,
 }) => {
   const viewport = { width: 1100, height: 650 };
   await page.setViewportSize(viewport);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await registerAgentTools(page);
   await page.goto("/");
   const source = JSON.parse(cityJson([4.47, 51.917, 0]));
   const { building } = source.CityObjects;
@@ -1467,9 +1780,9 @@ test("selects rooftop capacity bands and filters colors by load-bearing capacity
   await page.getByRole("button", { name: "Color by attribute" }).click();
   await page.getByRole("treeitem", { name: "Utilities" }).click();
   const legend = page.getByRole("figure", { name: "Value distribution" });
-  const weak = legend.getByRole("button", { name: "Weak" });
-  const feasible = legend.getByRole("button", { name: "Feasible" });
-  const loadBearing = page.getByRole("switch", {
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+  const loadBearing = panel.getByRole("switch", {
     name: "Load-bearing check",
   });
   await expect(legend.locator(".roof-capacity-ticks > span")).toHaveText([
@@ -1478,8 +1791,11 @@ test("selects rooftop capacity bands and filters colors by load-bearing capacity
     "1",
   ]);
   await expect(legend).not.toContainText("Excluded");
-  await expect(weak).toHaveAttribute("aria-pressed", "false");
-  await expect(feasible).toHaveAttribute("aria-pressed", "false");
+  await expect(legend.getByRole("button")).toHaveCount(0);
+  await expect(
+    page.getByRole("switch", { name: "Load-bearing check" }),
+  ).toHaveCount(0);
+  await filters.press("Enter");
   await expect(loadBearing).toBeChecked();
 
   const capture = async () =>
@@ -1535,39 +1851,23 @@ test("selects rooftop capacity bands and filters colors by load-bearing capacity
     false,
   ]);
 
-  const result = await page.evaluate(() =>
-    window.appTools.get("act")({
-      steps: [{ ref: "Weak", action: "toggle" }],
-    }),
-  );
-  expect(
-    result.structuredContent?.ok ?? result.ok,
-    JSON.stringify(result),
-  ).toBe(true);
-  await expect(weak).toHaveAttribute("aria-pressed", "true");
-  await expect(legend.locator(".colormap-band")).toBeVisible();
-  await expect.poll(changedRoofs).toEqual([true, true, false, false, true]);
-
-  await feasible.click();
-  await expect(feasible).toHaveAttribute("aria-pressed", "true");
-  await expect(feasible).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect.poll(changedRoofs).toEqual([true, false, false, true, false]);
-  await feasible.click();
-  await expect(legend.locator(".colormap-band")).toHaveCount(0);
-  await expect.poll(changedRoofs).toEqual([false, false, false, false, false]);
-
   await loadBearing.press("Space");
   await expect(loadBearing).toBeChecked();
   await expect.poll(changedRoofs).toEqual([false, true, false, true, false]);
   await expect(legend.getByTitle("0.95833–1 (1)")).toBeAttached();
+  await loadBearing.press("Escape");
+  await expect(filters).toBeFocused();
 
   const field = page.getByRole("button", { name: "Color by attribute" });
   await field.click();
   await page.getByRole("treeitem", { name: "Mobility" }).click();
+  await filters.press("Enter");
   await expect(loadBearing).toBeChecked();
   await expect.poll(changedRoofs).toEqual([true, true, false, true, true]);
+  await loadBearing.press("Escape");
   await field.click();
   await page.getByRole("treeitem", { name: "Utilities" }).click();
+  await filters.press("Enter");
   await loadBearing.press("Space");
   await expect.poll(changedRoofs).toEqual([false, false, false, false, false]);
 });
@@ -1581,14 +1881,15 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   const building = source.CityObjects.building;
   building.attributes = {
     pitch: 1234.5,
+    classification: "A",
     ...Object.fromEntries(
       Array.from({ length: 40 }, (_, index) => [`test field ${index}`, index]),
     ),
   };
   building.geometry[0].semantics = {
     surfaces: [
-      { type: "GroundSurface" },
-      { type: "WallSurface", pitch: 0 },
+      { type: "GroundSurface", era: "before 1850" },
+      { type: "WallSurface", pitch: 0, era: "from 1875 to 1900" },
       { type: "RoofSurface", pitch: 30, "mr_roof-gradient": 62 },
       { type: "WallSurface", pitch: 10, wallHeight: 35 },
     ],
@@ -1601,9 +1902,12 @@ test("colors object and semantic surface fields and resets on replacement", asyn
     JSON.stringify(source),
   );
   const field = page.getByRole("button", { name: "Color by attribute" });
+  const widget = page.getByRole("region", { name: "Attribute coloring" });
+  const clear = widget.getByRole("button", { name: "Clear colormap" });
   const toolbar = page.getByRole("toolbar", { name: "Colormap controls" });
   const palette = toolbar.getByRole("combobox", { name: "Color palette" });
   await expect(field).toHaveText("Choose a rooftop function");
+  await expect(clear).toHaveCount(0);
   await expect(toolbar).toBeHidden();
   await expect(
     page.getByRole("button", { name: "Map attribution" }),
@@ -1631,7 +1935,7 @@ test("colors object and semantic surface fields and resets on replacement", asyn
     name: "Rooftop function capacities",
   });
   const legend = page.getByRole("figure", { name: "Value distribution" });
-  await expect(attributeMenu).toHaveAttribute("data-side", "right");
+  await expect(attributeMenu).toHaveAttribute("data-side", "top");
   await expect(search).toBeFocused();
   await expect(objectAttributes).toHaveAttribute("aria-expanded", "false");
   await expect(surfaceAttributes).toHaveAttribute("aria-expanded", "false");
@@ -1645,7 +1949,7 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   ).toHaveCount(0);
   const popup = await attributeMenu.boundingBox();
   const trigger = await field.boundingBox();
-  expect(popup.x).toBeGreaterThan(trigger.x + trigger.width);
+  expect(popup.y + popup.height).toBeLessThan(trigger.y);
   const searchBox = await search.boundingBox();
   expect(searchBox.y).toBeGreaterThan(popup.y + popup.height / 2);
   await expect(
@@ -1686,102 +1990,91 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   await page.keyboard.press("Enter");
   await expect(field).toBeFocused();
   await expect(field).toHaveText("pitch (surface)");
+  await page
+    .getByRole("button", { name: "Filters", exact: true })
+    .press("Enter");
+  const filtersPanel = page.getByRole("dialog", {
+    name: "Filters",
+    exact: true,
+  });
+  await expect(filtersPanel).toBeVisible();
   await expect(
-    page.getByRole("switch", { name: "Load-bearing check" }),
+    filtersPanel.getByRole("switch", { name: "Load-bearing check" }),
   ).toHaveCount(0);
+  await filtersPanel.getByRole("button", { name: "Add filter" }).click();
+  const filterTree = page.getByRole("tree", { name: "Filter attributes" });
+  await expect(
+    filterTree.getByRole("treeitem", { name: "Rooftop function capacities" }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
   await expect(legend).toContainText("1 missing");
   const missingSwatch = legend.locator(".missing-values .legend-swatch");
   await expect(missingSwatch).toHaveCSS(
     "background-color",
     "rgb(242, 242, 242)",
   );
-  const hoverMarker = legend.locator(".colormap-hover");
   const ramp = legend.locator(".color-ramp");
   const rampBackgroundImage = () =>
     ramp.evaluate((element) => getComputedStyle(element).backgroundImage);
-  await expect(hoverMarker).toBeHidden();
   const chart = await legend.locator(".continuous-chart").boundingBox();
-  await page.mouse.move(chart.x + chart.width - 1, chart.y + 4);
-  await expect(hoverMarker).toBeVisible();
-  expect(
-    await hoverMarker.evaluate((element) => element.offsetLeft),
-  ).toBeCloseTo(chart.width - 1, 0);
-  await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height - 2);
-  expect(
-    await hoverMarker.evaluate((element) => element.offsetLeft),
-  ).toBeCloseTo(chart.width / 2, 0);
-  await page.mouse.move(chart.x + chart.width / 2, chart.y - 10);
-  await expect(hoverMarker).toBeHidden();
+  expect(chart.width).toBeGreaterThan(chart.height);
+  await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
+  await expect(legend.locator(".colormap-hover")).toHaveCount(0);
+  await expect(legend.locator(".colormap-band-label")).toHaveCount(0);
   const fullRampBackground = await rampBackgroundImage();
   const originalRoof = await renderedRoof();
   expect(originalRoof.equals(defaultRoof)).toBe(false);
   await palette.click();
   await page.getByRole("option", { name: "Coolwarm", exact: true }).click();
-  await page.mouse.move(chart.x + chart.width / 2, chart.y + 4);
-  await expect(ramp).toHaveCSS("background-image", /rgb\(242, 242, 242\)/);
-  await expect(missingSwatch).toHaveCSS(
-    "background-color",
-    "rgb(242, 242, 242)",
-  );
-  await page.mouse.move(chart.x + chart.width / 2, chart.y - 10);
   await palette.click();
   await page.getByRole("option", { name: "Viridis", exact: true }).click();
-  await expect
-    .poll(async () => (await renderedRoof()).equals(originalRoof))
-    .toBe(true);
-  const band = legend.locator(".colormap-band");
-  const bandLabels = legend.locator(".colormap-band-label");
-
-  await page.mouse.move(chart.x + chart.width / 2, chart.y + 4);
-  await expect(bandLabels).toHaveText("15");
+  await expect.poll(rampBackgroundImage).toBe(fullRampBackground);
+  await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
+  await expect(legend.locator(".colormap-band-label")).toHaveCount(0);
   await page.mouse.down();
-  await page.mouse.move(chart.x + chart.width + 2, chart.y + 4, { steps: 4 });
-  await expect(band).toBeVisible();
-  await expect(bandLabels).toHaveText(["15", "30"]);
+  await page.mouse.move(
+    chart.x + chart.width / 2,
+    chart.y + chart.height * 0.75,
+    {
+      steps: 4,
+    },
+  );
   await page.mouse.up();
-  await page.mouse.move(chart.x + chart.width / 2, chart.y - 10);
-  await expect(band).toBeVisible();
-  await expect(ramp).toHaveCSS("background-image", /rgb\(242, 242, 242\)/);
-  await expect
-    .poll(async () => (await renderedRoof()).equals(originalRoof))
-    .toBe(true);
-
-  await page.mouse.click(chart.x + chart.width / 2, chart.y + 4);
-  await expect(band).toBeHidden();
-  await expect(bandLabels).toHaveCount(0);
+  await expect(legend.locator(".colormap-band")).toHaveCount(0);
   await expect.poll(rampBackgroundImage).toBe(fullRampBackground);
   await expect
     .poll(async () => (await renderedRoof()).equals(originalRoof))
     .toBe(true);
 
-  await page.mouse.move(chart.x + chart.width / 2, chart.y + 4);
-  await page.mouse.down();
-  await page.mouse.move(chart.x + chart.width * 0.75, chart.y + 4, {
-    steps: 4,
-  });
-  await page.mouse.up();
-  await expect(bandLabels).toHaveText("15 – 22.5");
-  await expect
-    .poll(async () => (await renderedRoof()).equals(originalRoof))
-    .toBe(false);
-  await page.mouse.move(chart.x + chart.width * 0.75, chart.y + 4);
-  await page.mouse.down();
-  await page.mouse.move(chart.x + chart.width / 4, chart.y + 4, { steps: 4 });
-  await expect(bandLabels).toHaveText(["7.5", "22.5"]);
-  await page.keyboard.press("Escape");
-  await page.mouse.up();
-  await expect(bandLabels).toHaveText("15 – 22.5");
-
-  const widget = page.getByRole("region", { name: "Attribute coloring" });
   const fieldBox = await field.boundingBox();
   const toolbarBox = await toolbar.boundingBox();
-  expect(fieldBox.y).toBeGreaterThan(toolbarBox.y);
+  const legendBox = await legend.boundingBox();
   const canvas = await map.boundingBox();
-  const panel = await widget.boundingBox();
-  expect(panel.x - canvas.x).toBeLessThan(30);
-  expect(canvas.y + canvas.height - panel.y - panel.height).toBeLessThan(30);
+  const filters = await page
+    .getByRole("button", { name: "Filters", exact: true })
+    .boundingBox();
+  expect(filters.x - canvas.x).toBeLessThan(30);
+  expect(filters.x + filters.width).toBeLessThanOrEqual(fieldBox.x);
+  expect(fieldBox.x + fieldBox.width).toBeLessThanOrEqual(legendBox.x);
+  expect(legendBox.x + legendBox.width).toBeLessThanOrEqual(toolbarBox.x);
+  expect(legendBox.y).toBeLessThan(toolbarBox.y + toolbarBox.height);
+  await expect(field).toHaveCSS("border-inline-end-width", "1px");
+  await expect(field).toHaveCSS("border-radius", "0px");
+  expect(fieldBox.height).toBeCloseTo(filters.height, 0);
+  expect(canvas.y + canvas.height - filters.y - filters.height).toBeLessThan(
+    30,
+  );
   const maxLabel = legend.getByTitle("Mapped maximum");
   await expect(maxLabel).toHaveText("30");
+  await expect(legend.getByTitle("Mapped midpoint")).toHaveText("15");
+  await expect(legend.locator(".range-ticks span")).toHaveCount(3);
+  const maxLabelBox = await maxLabel.boundingBox();
+  expect(maxLabelBox.y + maxLabelBox.height).toBeLessThan(chart.y);
+  expect(maxLabelBox.x + maxLabelBox.width / 2).toBeCloseTo(
+    chart.x + chart.width,
+    0,
+  );
   const min = legend.getByRole("slider", { name: "Mapped minimum" });
   const max = legend.getByRole("slider", { name: "Mapped maximum" });
   await min.press("ArrowRight");
@@ -1789,6 +2082,7 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   const handle = await legend
     .locator('[data-slot="slider-thumb"][data-index="1"]')
     .boundingBox();
+  expect(handle.x + handle.width / 2).toBeCloseTo(chart.x + chart.width, 0);
   await page.mouse.move(
     handle.x + handle.width / 2,
     handle.y + handle.height / 2,
@@ -1805,17 +2099,21 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   expect(rampBox.width).toBeGreaterThan(rampBox.height);
   const forward = await rampBackgroundImage();
   const preview = palette.locator(".palette-sample");
-  const forwardPreview = await preview.evaluate(
+  await expect(palette).toHaveText("Viridis");
+  await expect(preview).toHaveCSS("background-image", /linear-gradient/);
+  const continuousPreview = await preview.evaluate(
     (element) => element.style.background,
   );
-  await expect(palette).toHaveText("Viridis");
   const reverse = toolbar.getByRole("button", { name: "Reverse colormap" });
+  expect((await palette.boundingBox()).x).toBeLessThan(
+    (await reverse.boundingBox()).x,
+  );
   await reverse.press("Space");
   await expect(reverse).toHaveAttribute("aria-pressed", "true");
   await expect.poll(rampBackgroundImage).not.toBe(forward);
   await expect
     .poll(() => preview.evaluate((element) => element.style.background))
-    .not.toBe(forwardPreview);
+    .not.toBe(continuousPreview);
   await reverse.press("ArrowLeft");
   await expect(palette).toBeFocused();
   await palette.press("ArrowRight");
@@ -1834,7 +2132,6 @@ test("colors object and semantic surface fields and resets on replacement", asyn
     JSON.stringify(result),
   ).toBe(true);
   await expect(palette).toHaveText("Plasma");
-  await expect(bandLabels).toHaveText("15 – 22.5");
   await expect(palette).toHaveAttribute("aria-expanded", "false");
 
   await palette.press("Enter");
@@ -1877,19 +2174,24 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   const ground = categories
     .getByRole("listitem")
     .filter({ hasText: "GroundSurface" });
-  await expect(wall.locator(".category-count")).toHaveText("2");
-  await expect(ground.locator(".category-count")).toHaveText("1");
-  await expect(wall.locator(".count-track > span")).toHaveAttribute(
-    "style",
-    "width: 100%;",
-  );
-  await expect(ground.locator(".count-track > span")).toHaveAttribute(
-    "style",
-    "width: 50%;",
-  );
+  await expect(wall).toHaveText("WallSurface");
+  await expect(ground).toHaveText("GroundSurface");
   await expect(palette).toHaveText("Tableau10");
   const groundSwatch = ground.locator(".legend-swatch");
   const wallSwatch = wall.locator(".legend-swatch");
+  const groundLabel = ground.getByText("GroundSurface", { exact: true });
+  const groundLabelBox = await groundLabel.boundingBox();
+  const groundSwatchBox = await groundSwatch.boundingBox();
+  const wallSwatchBox = await wallSwatch.boundingBox();
+  const categoriesBox = await categories.boundingBox();
+  expect(categoriesBox.x + categoriesBox.width).toBeLessThanOrEqual(
+    (await toolbar.boundingBox()).x,
+  );
+  expect(groundLabelBox.y + groundLabelBox.height).toBeLessThan(
+    groundSwatchBox.y,
+  );
+  expect(groundSwatchBox.y).toBeCloseTo(wallSwatchBox.y, 0);
+  expect(groundSwatchBox.x).not.toBe(wallSwatchBox.x);
   const wallColor = await wallSwatch.evaluate(
     (element) => element.style.backgroundColor,
   );
@@ -1929,16 +2231,49 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   );
 
   await field.click();
+  await search.fill("classification");
+  await search.press("Enter");
+  const singleLabel = await categories
+    .getByText("A", { exact: true })
+    .boundingBox();
+  const singleSwatch = await categories.locator(".legend-swatch").boundingBox();
+  expect(singleLabel.x).toBeGreaterThan(singleSwatch.x + singleSwatch.width);
+  expect(singleLabel.y + singleLabel.height / 2).toBeCloseTo(
+    singleSwatch.y + singleSwatch.height / 2,
+    0,
+  );
+
+  await field.click();
+  await search.fill("era");
+  await search.press("Enter");
+  const longLabel = categories.getByText("from 1875 to 1900", { exact: true });
+  expect(
+    await longLabel.evaluate((element) => {
+      const bounds = element.getBoundingClientRect();
+      const list = element.closest("ul").getBoundingClientRect();
+      return (
+        element.scrollHeight <= element.clientHeight &&
+        bounds.top >= list.top &&
+        bounds.right <= list.right
+      );
+    }),
+  ).toBe(true);
+
+  await field.click();
   await tree.getByRole("treeitem", { name: "pitch (surface)" }).click();
   await expect(legend.getByTitle("Mapped minimum")).toHaveText("0.03");
-  await expect(bandLabels).toHaveText("15 – 22.5");
-  await legend.getByRole("button", { name: "Clear color band" }).press("Enter");
-  await expect(bandLabels).toHaveCount(0);
   await expect(randomize).toBeHidden();
   await expect(reverse).toBeVisible();
-  const clear = widget.getByRole("button", { name: "Clear colormap" });
   const clearBox = await clear.boundingBox();
-  expect(clearBox.x).toBeLessThan(fieldBox.x);
+  const currentToolbarBox = await toolbar.boundingBox();
+  const widgetBox = await widget.boundingBox();
+  expect(clearBox.x).toBeGreaterThanOrEqual(
+    currentToolbarBox.x + currentToolbarBox.width,
+  );
+  expect(clearBox.x + clearBox.width).toBeCloseTo(
+    widgetBox.x + widgetBox.width,
+    0,
+  );
   const cleared = await page.evaluate(() =>
     window.appTools.get("act")({
       steps: [{ ref: "Clear colormap", action: "press" }],
@@ -1948,7 +2283,7 @@ test("colors object and semantic surface fields and resets on replacement", asyn
     cleared.structuredContent?.ok ?? cleared.ok,
     JSON.stringify(cleared),
   ).toBe(true);
-  await expect(clear).toBeDisabled();
+  await expect(clear).toHaveCount(0);
   await expect(toolbar).toBeHidden();
   await expect(legend).toBeHidden();
   await expect(field).toBeFocused();
@@ -1987,6 +2322,17 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   await dropModel(map, "replacement.city.json", JSON.stringify(source));
   await expect(field).toHaveText("Choose a rooftop function");
   await expect(toolbar).toBeHidden();
+  await expect(clear).toHaveCount(0);
+  const emptyFieldBox = await field.boundingBox();
+  expect(emptyFieldBox).toEqual(await widget.boundingBox());
+  expect(
+    await field.locator(".field-selection").evaluate((element) => {
+      return (
+        element.scrollWidth <= element.clientWidth &&
+        element.scrollHeight <= element.clientHeight
+      );
+    }),
+  ).toBe(true);
   await dropModel(
     map,
     "plain.city.json",

@@ -27,17 +27,33 @@ Standard CityJSON supports map navigation and attribute coloring. Roof assessmen
 and rooftop function coloring require the `multiroofs` extension version `0.4.0`.
 Files that declare another version show an import error.
 
-Models open in their original colors. Use the widget in the lower-left corner
+Models open in their original colors. Use the bar in the lower-left corner
 to choose an object or semantic surface attribute for coloring. Click the **X**
-beside the selector to clear the mapping. Drag the
-handles below the horizontal colorbar to set the mapped minimum and maximum.
-Hover over the histogram or colorbar to inspect a value. Drag across it to
-keep a range highlighted on the map, then click the chart to clear it.
-For categorical fields, the scrollable legend shows each category's color and
-count. The toolbar shows the selected palette and lets you reverse it. With
-**Random** selected, click a category's swatch to edit it or use **Randomize**
-to regenerate the colors. Object attributes can come from parent objects. Each referenced
-semantic surface counts once, even if it spans several faces.
+at the end of the bar to clear the mapping. Drag the outer tick marks on the
+colorbar to set the mapped minimum and maximum.
+For categorical fields, scroll the legend sideways to see each category's
+label and color. The toolbar shows the selected palette and lets you reverse it.
+With **Random** selected, click a category's swatch to edit it or use
+**Randomize** to regenerate the colors. Object attributes can come from parent
+objects. Each referenced semantic surface counts once, even if it spans several
+faces.
+
+When a rooftop function is selected, **Load-bearing check** in **Filters**
+limits map coloring to roofs that pass the check for that function.
+
+Open **Filters**, choose **Add filter**, then search or browse for a numeric
+attribute. The filter is added and enabled with its full range. Use the switch
+in its header to enable or disable it, and expand the header to edit or delete
+it. Drag across the histogram, move its handles, or enter exact bounds in the
+fields below it. While the editor is open, the map previews that filter alone
+in dark grey. Select **Apply** to commit
+changes or collapse the editor to keep the current range.
+Each face must meet all enabled object filters on its owner and all enabled
+surface filters on its semantic surface. Either end of a range can be left
+blank. Excluded faces use the same near-white color as faces without a
+colormap value. The histogram and legend count only matching values. The
+colormap keeps its range when filters change. Turn off all filters to include
+the full model.
 
 The explorer installs its shared renderer from
 [3DGI/vimoc on GitHub](https://github.com/3DGI/vimoc). The dependency in

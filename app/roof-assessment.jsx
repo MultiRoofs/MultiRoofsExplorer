@@ -196,7 +196,11 @@ function TrapezoidEditor({ appliedRules, onApply }) {
             />
           ))}
         <div className="assessment-rule-actions">
-          <Button type="submit" disabled={draft === appliedRules}>
+          <Button
+            className="primary-action"
+            type="submit"
+            disabled={draft === appliedRules}
+          >
             Apply parameters
           </Button>
           <Button
@@ -520,6 +524,7 @@ export function RoofAssessment({
           {surfaceCount > 0 && (
             <div className="assessment-combination-actions">
               <Button
+                className="primary-action"
                 disabled={Boolean(combinations)}
                 focusableWhenDisabled
                 onClick={onCalculateCombinations}

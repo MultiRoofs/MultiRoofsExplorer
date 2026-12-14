@@ -33,7 +33,7 @@ import {
   ToastTitle,
 } from "@ui-sdk/react/toast";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AttributeColormap } from "./attribute-colormap";
+import { FilterControls } from "./filter-controls";
 import { MapAttribution, MapNavigation } from "./map-controls";
 import { RoofAssessment } from "./roof-assessment";
 import {
@@ -366,13 +366,7 @@ export default function Explorer() {
               })
             }
           />
-          <AttributeColormap
-            key={model.request}
-            dataset={model.dataset}
-            layer={model.viewer.cityLayer}
-            roofBuildings={model.roofAssessment?.buildings}
-            feasibilityThreshold={model.roofRules.feasibilityThreshold}
-          />
+          <FilterControls key={model.request} model={model} />
           <div className="map-footer">
             <MapAttribution viewer={model.viewer} />
           </div>
