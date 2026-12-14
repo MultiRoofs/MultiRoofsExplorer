@@ -67,13 +67,14 @@ export function AttributeFieldPicker({
   finalFocus,
   onOpen,
   openAbove = false,
+  defaultExpanded = [rooftopFunctionGroup],
 }) {
   const compactMenu = useCompactMenu();
   const above = openAbove || compactMenu;
   const FieldChevron = above ? ChevronUp : ChevronRight;
   const selectsField = field !== undefined;
   const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState([rooftopFunctionGroup]);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [query, setQuery] = useState("");
   const searchInput = useRef(null);
   const [tree] = useState(createTreeController);

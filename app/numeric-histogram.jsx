@@ -1,7 +1,6 @@
 "use client";
 
 import { bindDrag, dragThreshold } from "@ui-sdk/core";
-import { Button } from "@ui-sdk/react/button";
 import {
   Slider,
   SliderControl,
@@ -72,15 +71,11 @@ export function ColorSwatch({ color }) {
   );
 }
 
-const hoverBandWidth = 6;
-
 function chartScale(chart) {
-  const { left, top, width, height } = chart.getBoundingClientRect();
+  const { left, width } = chart.getBoundingClientRect();
   const rtl = getComputedStyle(chart).direction === "rtl";
   return {
     width,
-    top,
-    height,
     positionAt(clientX) {
       const fraction = Math.max(0, Math.min((clientX - left) / width, 1));
       return rtl ? 1 - fraction : fraction;
@@ -131,20 +126,6 @@ export function HistogramRamp({ model, colors, range, activeBand }) {
   );
 }
 
-function hoverWindow(chart, x, y) {
-  const { width, top, height, positionAt } = chartScale(chart);
-  if (!width || !height) return null;
-  const heightFraction = Math.max(0, Math.min(1, 1 - (y - top) / height));
-  const position = positionAt(x);
-  const narrowRadius = hoverBandWidth / (2 * width);
-  const wideRadius = Math.max(narrowRadius, 0.25);
-  const radius = narrowRadius + (wideRadius - narrowRadius) * heightFraction;
-  return {
-    position,
-    band: [Math.max(0, position - radius), Math.min(1, position + radius)],
-  };
-}
-
 function ColorBandChart({
   model,
   colors,
@@ -152,27 +133,16 @@ function ColorBandChart({
   band,
   onBandChange,
   onBandPreview,
-  chartLabel,
   children,
 }) {
   const stopDrag = useRef(null);
-  const hoverFrame = useRef(null);
-  const currentHover = useRef(null);
-  const [hover, setHover] = useState(null);
   const [draft, setDraft] = useState(null);
 
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(hoverFrame.current);
-      stopDrag.current?.();
-    },
-    [],
-  );
+  useEffect(() => () => stopDrag.current?.(), []);
 
-  const selected = draft ?? (hover ? null : band);
-  const activeBand = onBandChange ? (draft ?? hover?.band ?? band) : null;
-  const hoverPosition = hover?.position ?? null;
-  const [from, to] = selected ?? [hoverPosition, hoverPosition];
+  const selected = onBandChange ? (draft ?? band) : null;
+  const activeBand = onBandChange ? (draft ?? band) : null;
+  const [from, to] = selected ?? [null, null];
   const showBounds = selected && model.dataMin !== model.dataMax;
   const minLabel =
     from !== null ? formatValue(valueAt(model, from * rangeSteps)) : null;
@@ -180,47 +150,16 @@ function ColorBandChart({
     ? formatValue(valueAt(model, to * rangeSteps))
     : null;
 
-  function updateHover(next) {
-    const previous = currentHover.current;
-    if (
-      next?.position === previous?.position &&
-      next?.band?.[0] === previous?.band?.[0] &&
-      next?.band?.[1] === previous?.band?.[1]
-    )
-      return;
-    currentHover.current = next;
-    setHover(next);
-    onBandPreview?.(next?.band ?? null);
-  }
-
-  function moveHover({ currentTarget, clientX, clientY, pointerType }) {
-    if (stopDrag.current || pointerType === "touch") return;
-    cancelAnimationFrame(hoverFrame.current);
-    hoverFrame.current = requestAnimationFrame(() => {
-      updateHover(hoverWindow(currentTarget, clientX, clientY));
-    });
-  }
-
-  function leaveHover() {
-    if (stopDrag.current) return;
-    cancelAnimationFrame(hoverFrame.current);
-    updateHover(null);
-  }
-
   function startBandDrag(event) {
     if (!event.isPrimary || event.button !== 0 || stopDrag.current) return;
     const chart = event.currentTarget;
     const { width, positionAt } = chartScale(chart);
     if (!width) return;
-    cancelAnimationFrame(hoverFrame.current);
     const origin = positionAt(event.clientX);
     let nextBand = null;
     stopDrag.current = bindDrag(chart, event.nativeEvent, {
       threshold: dragThreshold,
       cancelOnEscape: true,
-      onStart() {
-        updateHover(null);
-      },
       onMove({ x }) {
         const position = positionAt(x);
         nextBand =
@@ -239,30 +178,10 @@ function ColorBandChart({
     });
   }
 
-  const Chart = onBandChange ? Button : "div";
   return (
-    <Chart
+    <div
       className="continuous-chart"
-      aria-label={chartLabel}
-      aria-description={
-        onBandChange
-          ? "Click to use the range under the pointer, or drag to choose bounds."
-          : undefined
-      }
       onPointerDown={onBandChange ? startBandDrag : undefined}
-      onPointerMove={moveHover}
-      onPointerLeave={leaveHover}
-      onClick={
-        onBandChange &&
-        ((event) => {
-          const next =
-            event.detail === 0
-              ? currentHover.current
-              : hoverWindow(event.currentTarget, event.clientX, event.clientY);
-          leaveHover();
-          onBandChange(next?.band ?? null);
-        })
-      }
     >
       <HistogramRamp
         model={model}
@@ -270,25 +189,17 @@ function ColorBandChart({
         range={range}
         activeBand={activeBand}
       />
-      {minLabel !== null && (
+      {selected && (
         <>
-          {selected ? (
-            <span
-              className="colormap-band"
-              style={{
-                insetInlineStart: `${100 * from}%`,
-                width: `${100 * (to - from)}%`,
-              }}
-              aria-hidden="true"
-            />
-          ) : (
-            <span
-              className="colormap-hover"
-              style={{ "--band-position": `${100 * from}%` }}
-              aria-hidden="true"
-            />
-          )}
-          {(draft || hover) &&
+          <span
+            className="colormap-band"
+            style={{
+              insetInlineStart: `${100 * from}%`,
+              width: `${100 * (to - from)}%`,
+            }}
+            aria-hidden="true"
+          />
+          {draft &&
             (showBounds && to - from >= 0.35 ? (
               <>
                 <BandLabel position={from}>{minLabel}</BandLabel>
@@ -302,7 +213,7 @@ function ColorBandChart({
         </>
       )}
       {children}
-    </Chart>
+    </div>
   );
 }
 
@@ -311,7 +222,6 @@ export function ContinuousLegend({
   colors,
   range,
   onBandPreview,
-  chartLabel,
   rangeLabel = "Mapped",
   compact = false,
   rampRange = range,
@@ -366,7 +276,6 @@ export function ContinuousLegend({
           model={model}
           colors={colors}
           range={rampRange}
-          chartLabel={chartLabel}
           onBandPreview={onBandPreview}
           band={band}
           onBandChange={onBandChange}

@@ -12,12 +12,13 @@ import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { ChevronDown, Funnel } from "lucide-react";
+import { ChevronDown, Funnel, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { analyzeAttributeValues } from "vimoc/colors";
 import { AttributeColormap } from "./attribute-colormap";
@@ -143,8 +144,17 @@ function FilterPanel({
 
   return (
     <Popover
-      onOpenChange={(open) => {
-        if (!open) setEditingId(null);
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (
+          details.reason === "outside-press" ||
+          details.reason === "focus-out" ||
+          details.reason === "window-blur"
+        ) {
+          details.cancel();
+          return;
+        }
+        setEditingId(null);
       }}
     >
       <PopoverTrigger
@@ -166,7 +176,16 @@ function FilterPanel({
         align="start"
         sideOffset={8}
       >
-        <PopoverTitle className="analysis-title">Filters</PopoverTitle>
+        <header className="filter-panel-header">
+          <PopoverTitle className="analysis-title">Filters</PopoverTitle>
+          <PopoverClose
+            className="filter-close"
+            aria-label="Close filters"
+            title="Close filters"
+          >
+            <X aria-hidden="true" />
+          </PopoverClose>
+        </header>
         {loadBearingOnly !== null && (
           <Field className="roof-load-filter">
             <Switch
@@ -243,6 +262,7 @@ function FilterPanel({
         <AttributeFieldPicker
           className="filter-panel-trigger add-filter"
           groups={index?.groups ?? []}
+          defaultExpanded={[]}
           label="Add filter"
           placeholder="Add filter"
           treeLabel="Filter attributes"
@@ -359,7 +379,6 @@ function RangeEditor({ filter, index, onApply, onDelete, onPreview }) {
         range={range}
         rampRange={fullRange}
         band={band}
-        chartLabel="Select filter range"
         rangeLabel="Filter"
         minStepsBetweenThumbs={0}
         onRangeChange={changeRange}
@@ -408,7 +427,9 @@ function RangeEditor({ filter, index, onApply, onDelete, onPreview }) {
         >
           Delete
         </Button>
-        <Button type="submit">Apply</Button>
+        <Button className="primary-action" type="submit">
+          Apply
+        </Button>
       </div>
     </form>
   );

@@ -31,7 +31,6 @@ Models open in their original colors. Use the bar in the lower-left corner
 to choose an object or semantic surface attribute for coloring. Click the **X**
 at the end of the bar to clear the mapping. Drag the outer tick marks on the
 colorbar to set the mapped minimum and maximum.
-Hover over the histogram or colorbar to inspect a value.
 For categorical fields, scroll the legend sideways to see each category's
 label and color. The toolbar shows the selected palette and lets you reverse it.
 With **Random** selected, click a category's swatch to edit it or use
@@ -47,9 +46,7 @@ attribute. The filter is added and enabled with its full range. Use the switch
 in its header to enable or disable it, and expand the header to edit or delete
 it. Drag across the histogram, move its handles, or enter exact bounds in the
 fields below it. While the editor is open, the map previews that filter alone
-in dark grey. Hover over the
-histogram to highlight values near the pointer. Move up to widen the highlight
-or down to narrow it, then click to set that range. Select **Apply** to commit
+in dark grey. Select **Apply** to commit
 changes or collapse the editor to keep the current range.
 Each face must meet all enabled object filters on its owner and all enabled
 surface filters on its semantic surface. Either end of a range can be left

@@ -1286,6 +1286,10 @@ test("requires every enabled range filter to pass", async ({ page }) => {
   await expect
     .poll(async () => (await renderedRoof()).equals(savedColormapRoof))
     .toBe(false);
+  await maximum.fill("29");
+  await page.mouse.click(viewport.width / 2, viewport.height / 2);
+  await expect(editor).toBeVisible();
+  await expect(maximum).toHaveValue("29");
   await minimum.fill("");
   await maximum.fill("");
   await apply.click();
@@ -1300,54 +1304,22 @@ test("requires every enabled range filter to pass", async ({ page }) => {
     "background-image",
     /rgb\(64, 64, 64\)/,
   );
-  const plot = await histogram
-    .getByRole("button", { name: "Select filter range" })
-    .boundingBox();
+  const plot = await histogram.locator(".continuous-chart").boundingBox();
   const previewRoof = await renderedRoof();
   await page.mouse.move(plot.x + plot.width / 2, plot.y + 1);
-  await expect(histogram.locator(".colormap-hover")).toBeVisible();
-  await expect(histogram.locator(".colormap-band-label")).toBeVisible();
-  const topBandWidth = await histogram
-    .locator(".color-ramp")
-    .evaluate((ramp) => {
-      const start = Number.parseFloat(
-        ramp.style.getPropertyValue("--ramp-band-start"),
-      );
-      const end = Number.parseFloat(
-        ramp.style.getPropertyValue("--ramp-band-end"),
-      );
-      return end - start;
-    });
-  expect(topBandWidth).toBeGreaterThan(48);
-  expect(topBandWidth).toBeLessThanOrEqual(50);
-  await expect
-    .poll(async () => (await renderedRoof()).equals(previewRoof))
-    .toBe(false);
-  await expect(minimum).toHaveValue("10.02");
-  const nearMaximum = plot.x + plot.width * 0.95;
-  await page.mouse.move(nearMaximum, plot.y + 1);
-  await expect
-    .poll(async () => (await renderedRoof()).equals(previewRoof))
-    .toBe(true);
-  await page.mouse.move(nearMaximum, plot.y + plot.height - 1);
-  await expect
-    .poll(async () => (await renderedRoof()).equals(previewRoof))
-    .toBe(false);
-  await page.mouse.move(plot.x - 2, plot.y + 8);
-  await expect(histogram.locator(".colormap-hover")).toBeHidden();
-  await expect
-    .poll(async () => (await renderedRoof()).equals(previewRoof))
-    .toBe(true);
-
-  await page.mouse.click(plot.x + plot.width / 2, plot.y + 1);
+  await expect(histogram.locator(".colormap-hover")).toHaveCount(0);
+  await expect(histogram.locator(".colormap-band-label")).toHaveCount(0);
   await expect(histogram.locator(".colormap-band")).toBeVisible();
-  expect(Number(await minimum.inputValue())).toBeCloseTo(15, 0);
-  expect(Number(await maximum.inputValue())).toBeCloseTo(25, 0);
+  expect((await renderedRoof()).equals(previewRoof)).toBe(true);
+  await page.mouse.click(plot.x + plot.width / 2, plot.y + 1);
+  await expect(minimum).toHaveValue("10.02");
+  await expect(maximum).toHaveValue("30");
 
   await page.mouse.move(plot.x + plot.width * 0.15, plot.y + 8);
   await page.mouse.down();
   await page.mouse.move(plot.x + plot.width * 0.65, plot.y + 8, { steps: 4 });
   await expect(histogram.locator(".colormap-band")).toBeVisible();
+  await expect(histogram.locator(".colormap-band-label")).toHaveCount(2);
   await page.mouse.up();
   expect(Number(await minimum.inputValue())).toBeCloseTo(13, 0);
   expect(Number(await maximum.inputValue())).toBeCloseTo(23, 0);
@@ -1495,6 +1467,9 @@ test("requires every enabled range filter to pass", async ({ page }) => {
     .getByRole("button", { name: "Delete filter 1 for pitch" })
     .click();
   await expect(panel).toHaveText(/^Filters\s*Add filter$/);
+  await panel.getByRole("button", { name: "Close filters" }).click();
+  await expect(panel).toBeHidden();
+  await expect(filterButton).toBeFocused();
 });
 
 test("explains single-capacity assessments after import", async ({ page }) => {
@@ -2026,6 +2001,12 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   await expect(
     filtersPanel.getByRole("switch", { name: "Load-bearing check" }),
   ).toHaveCount(0);
+  await filtersPanel.getByRole("button", { name: "Add filter" }).click();
+  const filterTree = page.getByRole("tree", { name: "Filter attributes" });
+  await expect(
+    filterTree.getByRole("treeitem", { name: "Rooftop function capacities" }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(legend).toContainText("1 missing");
   const missingSwatch = legend.locator(".missing-values .legend-swatch");
@@ -2033,24 +2014,14 @@ test("colors object and semantic surface fields and resets on replacement", asyn
     "background-color",
     "rgb(242, 242, 242)",
   );
-  const hoverMarker = legend.locator(".colormap-hover");
   const ramp = legend.locator(".color-ramp");
   const rampBackgroundImage = () =>
     ramp.evaluate((element) => getComputedStyle(element).backgroundImage);
-  await expect(hoverMarker).toBeHidden();
   const chart = await legend.locator(".continuous-chart").boundingBox();
   expect(chart.width).toBeGreaterThan(chart.height);
-  await page.mouse.move(chart.x + chart.width - 1, chart.y + 3);
-  await expect(hoverMarker).toBeVisible();
-  await expect
-    .poll(() => hoverMarker.evaluate((element) => element.offsetLeft))
-    .toBeCloseTo(Math.round(chart.width) - 1, 0);
   await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
-  await expect
-    .poll(() => hoverMarker.evaluate((element) => element.offsetLeft))
-    .toBeCloseTo(Math.round(chart.width / 2), 0);
-  await page.mouse.move(chart.x + chart.width / 2, chart.y - 5);
-  await expect(hoverMarker).toBeHidden();
+  await expect(legend.locator(".colormap-hover")).toHaveCount(0);
+  await expect(legend.locator(".colormap-band-label")).toHaveCount(0);
   const fullRampBackground = await rampBackgroundImage();
   const originalRoof = await renderedRoof();
   expect(originalRoof.equals(defaultRoof)).toBe(false);
@@ -2060,9 +2031,7 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   await page.getByRole("option", { name: "Viridis", exact: true }).click();
   await expect.poll(rampBackgroundImage).toBe(fullRampBackground);
   await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
-  expect(
-    Number(await legend.locator(".colormap-band-label").textContent()),
-  ).toBeCloseTo(15, 0);
+  await expect(legend.locator(".colormap-band-label")).toHaveCount(0);
   await page.mouse.down();
   await page.mouse.move(
     chart.x + chart.width / 2,
