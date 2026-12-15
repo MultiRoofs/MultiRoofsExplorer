@@ -41,6 +41,10 @@ faces.
 When a rooftop function is selected, **Load-bearing check** in **Filters**
 limits map coloring to roofs that pass the check for that function.
 
+Use **MultiRoofs → Roof assessment → Rules** to edit the scoring curves across
+all surfaces. **Apply parameters** recalculates capacities and clears previous
+combination results. Recalculate layouts in the **Combinations** tab.
+
 Open **Filters**, choose **Add filter**, then search or browse for a numeric
 attribute. The filter is added and enabled with its full range. Use the switch
 in its header to enable or disable it, and expand the header to edit or delete

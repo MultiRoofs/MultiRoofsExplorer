@@ -31,7 +31,7 @@ The **Unverified** status is reserved for missing requirements.
 
 ## Multifunctionality
 
-Select **Calculate combinations** in **Roof assessment** to score layouts for the imported roof surfaces. Choose a surface and open **Combination results** to see its scores. Applying new assessment parameters clears the saved results so they can be recalculated.
+Select **Calculate combinations** in **Roof assessment → Combinations** to score layouts for the imported roof surfaces. Choose a surface and open **Combination results** to see its scores. Applying new assessment parameters clears the saved results so they can be recalculated.
 
 For each roof surface the engine asks whether the functions in a particular layout can work together. 
 Workbook v9 defines the layouts in `Combinations` and evaluates them in block D of `3 Fit and scenario`. 

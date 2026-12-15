@@ -13,7 +13,7 @@ import {
 import { Box, ChevronRight, ChevronUp, Layers, Warehouse } from "lucide-react";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { rooftopFunctionGroup } from "./attribute-fields";
-import { ColorSwatch } from "./numeric-histogram";
+import { ColorSwatch } from "./color-swatch";
 
 const groupIcons = {
   [rooftopFunctionGroup]: Warehouse,
