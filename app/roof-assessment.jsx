@@ -13,12 +13,6 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import {
-  NumberInput,
-  NumberInputControl,
-  NumberInputGroup,
-} from "@ui-sdk/react/number-input";
 import {
   Select,
   SelectContent,
@@ -27,13 +21,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useState } from "react";
 import { roofSurfaceKey, summarizeBuildingRoof } from "./roof-function-engine";
 import {
-  isTrapezoid,
   roofFunctionKeys,
   defaultRoofRules as rules,
 } from "./roof-function-engine/rules";
+
+import { displayPoints, RoofRules } from "./roof-rules";
 
 const { functionMetadata } = rules;
 const functionLabel = (key) => functionMetadata[key].label;
@@ -44,17 +40,6 @@ const displayStatus = {
   exceeds: "Exceeds limit",
 };
 
-const functionOptions = roofFunctionKeys.map((key) => ({
-  value: key,
-  label: functionLabel(key),
-}));
-const parameterLabels = [
-  "Lower cutoff",
-  "Lower bound",
-  "Upper bound",
-  "Upper cutoff",
-];
-
 const warningDetails = {
   "missing-load-bearing-capacity":
     "The building’s load-bearing capacity is unknown.",
@@ -62,16 +47,12 @@ const warningDetails = {
     "Whole-roof suitability needs an aggregation method.",
 };
 
-function AssessmentSelect({ label, items, value, onValueChange, required }) {
+function AssessmentSelect({ label, items, value, onValueChange }) {
   return (
     <Select
       items={items}
       value={value}
-      onValueChange={(next, details) => {
-        if (required && next === null) details.cancel();
-        else onValueChange(next, details);
-      }}
-      required={required}
+      onValueChange={(next) => onValueChange(next)}
     >
       <SelectTrigger aria-label={label} className="assessment-select">
         <SelectValue />
@@ -85,143 +66,6 @@ function AssessmentSelect({ label, items, value, onValueChange, required }) {
         ))}
       </SelectContent>
     </Select>
-  );
-}
-
-function TrapezoidParameters({ criterion, unit, points, onChange }) {
-  return (
-    <fieldset className="assessment-criterion">
-      <legend>
-        {criterion} ({unit})
-      </legend>
-      <div className="assessment-parameters">
-        {parameterLabels.map((label, index) => (
-          <Field key={label}>
-            <FieldLabel>
-              <span className="sr-only">{criterion} </span>
-              {label}
-            </FieldLabel>
-            <NumberInput
-              value={points[index]}
-              step={0.01}
-              format={{ useGrouping: false, maximumFractionDigits: 2 }}
-              onValueChange={(value) => onChange(index, value)}
-            >
-              <NumberInputGroup>
-                <NumberInputControl />
-              </NumberInputGroup>
-            </NumberInput>
-          </Field>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function TrapezoidEditor({ appliedRules, onApply }) {
-  const [selectedFunction, setSelectedFunction] = useState(roofFunctionKeys[0]);
-  const [draft, setDraft] = useState(appliedRules);
-  const [feedback, setFeedback] = useState(null);
-  const surfaceCriteria = Object.entries(draft.criteria).filter(
-    ([, rule]) => rule.source.scope === "RoofSurface",
-  );
-
-  function updateParameter(criterion, parameterIndex, value) {
-    setDraft((current) => {
-      const rule = current.criteria[criterion];
-      const points = rule.trapezoids[selectedFunction].slice();
-      points[parameterIndex] = value;
-      return {
-        ...current,
-        criteria: {
-          ...current.criteria,
-          [criterion]: {
-            ...rule,
-            trapezoids: { ...rule.trapezoids, [selectedFunction]: points },
-          },
-        },
-      };
-    });
-    setFeedback(null);
-  }
-
-  function applyParameters(event) {
-    event.preventDefault();
-    for (const [, rule] of surfaceCriteria) {
-      for (const key of rule.appliesTo) {
-        if (!isTrapezoid(rule.trapezoids[key])) {
-          setSelectedFunction(key);
-          setFeedback({
-            error: true,
-            text: `${functionLabel(key)} · ${rule.label}. Enter four numbers in ascending order, allowing equal values.`,
-          });
-          return;
-        }
-      }
-    }
-    onApply(draft);
-    setFeedback({ text: "Assessment recalculated." });
-  }
-
-  return (
-    <section className="assessment-rules">
-      <h2>Trapezoid parameters</h2>
-      <p>
-        Each criterion scores 100% within its bounds and tapers toward zero at
-        its outer cutoffs.
-      </p>
-      <form onSubmit={applyParameters}>
-        <div className="assessment-rule-selectors">
-          <Field>
-            <FieldLabel>Rooftop function</FieldLabel>
-            <AssessmentSelect
-              items={functionOptions}
-              value={selectedFunction}
-              onValueChange={setSelectedFunction}
-              required
-            />
-          </Field>
-        </div>
-        {surfaceCriteria
-          .filter(([, rule]) => rule.appliesTo.includes(selectedFunction))
-          .map(([criterion, rule]) => (
-            <TrapezoidParameters
-              key={criterion}
-              criterion={rule.label}
-              unit={rule.unit}
-              points={rule.trapezoids[selectedFunction]}
-              onChange={(parameterIndex, value) =>
-                updateParameter(criterion, parameterIndex, value)
-              }
-            />
-          ))}
-        <div className="assessment-rule-actions">
-          <Button
-            className="primary-action"
-            type="submit"
-            disabled={draft === appliedRules}
-          >
-            Apply parameters
-          </Button>
-          <Button
-            disabled={draft === rules && appliedRules === rules}
-            onClick={() => {
-              if (appliedRules !== rules) onApply(rules);
-              setDraft(rules);
-              setFeedback({ text: "Default parameters restored." });
-            }}
-          >
-            Restore defaults
-          </Button>
-        </div>
-        <div
-          aria-live="polite"
-          className={feedback?.error ? "assessment-rule-error" : undefined}
-        >
-          {feedback?.text}
-        </div>
-      </form>
-    </section>
   );
 }
 
@@ -320,7 +164,8 @@ function BuildingSummary({ building, surfaces, loadBearingCapacity }) {
 
 function RuleEvidence({ requirement }) {
   const { attribute, unit, value, trapezoid, score } = requirement;
-  const [lowerCutoff, lowerBound, upperBound, upperCutoff] = trapezoid;
+  const [lowerCutoff, lowerBound, upperBound = "∞", upperCutoff = "∞"] =
+    displayPoints(attribute, trapezoid);
   return (
     <small>
       <code>{attribute}</code> {value === null ? "missing" : `${value} ${unit}`}
@@ -520,38 +365,48 @@ export function RoofAssessment({
           <DialogTitle>Roof assessment</DialogTitle>
           <DialogClose>Close</DialogClose>
         </header>
-        <div className="assessment-body">
-          {surfaceCount > 0 && (
-            <div className="assessment-combination-actions">
-              <Button
-                className="primary-action"
-                disabled={Boolean(combinations)}
-                focusableWhenDisabled
-                onClick={onCalculateCombinations}
-                pendingAnnouncement="Calculating combinations"
-                render={(props, { pending, error }) => (
-                  <button {...props}>
-                    {pending
-                      ? "Calculating combinations…"
-                      : error
-                        ? "Retry combination calculation"
-                        : "Calculate combinations"}
-                  </button>
-                )}
+        <Tabs defaultValue="rules">
+          <TabsList aria-label="Roof assessment views">
+            <TabsTab value="rules">Rules</TabsTab>
+            <TabsTab value="results">Results &amp; combinations</TabsTab>
+          </TabsList>
+          <TabsPanel value="rules" keepMounted>
+            <RoofRules appliedRules={appliedRules} onApply={onApplyRules} />
+          </TabsPanel>
+          <TabsPanel value="results" keepMounted>
+            <div className="assessment-body">
+              {surfaceCount > 0 && (
+                <div className="assessment-combination-actions">
+                  <Button
+                    className="primary-action"
+                    disabled={Boolean(combinations)}
+                    focusableWhenDisabled
+                    onClick={onCalculateCombinations}
+                    pendingAnnouncement="Calculating combinations"
+                    render={(props, { pending, error }) => (
+                      <button {...props}>
+                        {pending
+                          ? "Calculating combinations…"
+                          : error
+                            ? "Retry combination calculation"
+                            : "Calculate combinations"}
+                      </button>
+                    )}
+                  />
+                  <output>
+                    {combinations &&
+                      `Combinations calculated for ${surfaceCount} ${surfaceCount === 1 ? "roof surface" : "roof surfaces"}.`}
+                  </output>
+                </div>
+              )}
+              <AssessmentContent
+                buildings={buildings}
+                combinations={combinations}
+                combinationOptions={combinationOptions}
               />
-              <output>
-                {combinations &&
-                  `Combinations calculated for ${surfaceCount} ${surfaceCount === 1 ? "roof surface" : "roof surfaces"}.`}
-              </output>
             </div>
-          )}
-          <TrapezoidEditor appliedRules={appliedRules} onApply={onApplyRules} />
-          <AssessmentContent
-            buildings={buildings}
-            combinations={combinations}
-            combinationOptions={combinationOptions}
-          />
-        </div>
+          </TabsPanel>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

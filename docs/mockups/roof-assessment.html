@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiRoofs · Assessment mockups · Sample data</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+:root {
+  --ink: #192f3e;
+  --muted: #506777;
+  --line: #d7e1e6;
+  --accent: #106157;
+  --wash: #e7f4f1;
+  --soft: #f4f7f9;
+}
+body {
+  margin: 0;
+  background: #e6edf0;
+  color: var(--ink);
+  font:
+    14px / 1.45 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 12px;
+}
+button,
+select,
+summary,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+button:hover:not(:disabled),
+button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+button:focus-visible,
+summary:focus-visible,
+input:focus,
+select:focus {
+  outline: 2px solid #197fbd;
+  outline-offset: 1px;
+}
+button.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  background: #09433e;
+  color: white;
+}
+nav,
+header,
+.actions,
+.tabs,
+.split,
+.fields {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+nav {
+  background: #152c39;
+  color: white;
+  padding: 10px max(16px, calc((100vw - 1300px) / 2));
+  font-size: 13px;
+}
+nav span {
+  color: #c4d2d9;
+}
+nav b {
+  margin-right: auto;
+  letter-spacing: 0.02em;
+}
+nav button {
+  background: transparent;
+  border-color: #58717f;
+  color: #f4fafb;
+}
+nav button[aria-pressed="true"] {
+  color: white;
+  border-color: #668593;
+  background: #365464;
+}
+main {
+  width: min(1300px, 97%);
+  margin: 18px auto;
+  background: white;
+  border: 1px solid #cedae0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+header,
+.split,
+.actions {
+  justify-content: space-between;
+}
+header,
+.actions {
+  padding: 16px 24px;
+}
+header {
+  padding-bottom: 10px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 23px;
+  letter-spacing: -0.6px;
+}
+h2 {
+  font-size: 18px;
+  letter-spacing: -0.25px;
+}
+h3 {
+  font-size: 15px;
+}
+small,
+.small,
+code,
+.hint,
+summary {
+  font-size: 12px;
+}
+small,
+.hint {
+  color: var(--muted);
+}
+code {
+  color: #345367;
+  overflow-wrap: anywhere;
+}
+.tabs {
+  padding: 0 24px;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs > * {
+  padding: 8px 0;
+}
+.tabs b {
+  border-bottom: 3px solid var(--accent);
+  color: var(--accent);
+}
+.tabs span {
+  color: #71828c;
+}
+section {
+  padding: 15px 24px;
+}
+section + section,
+.actions {
+  border-top: 1px solid var(--line);
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-spacing: 0;
+  font-size: 12px;
+}
+.matrix {
+  min-width: 930px;
+  margin-top: 8px;
+  table-layout: fixed;
+}
+.matrix th,
+.matrix td {
+  padding: 0;
+  text-align: center;
+  border-bottom: 1px solid #e6ecef;
+}
+.matrix th:first-child {
+  width: 222px;
+  text-align: left;
+  background: white;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.matrix tr:last-child > * {
+  border-bottom: 0;
+}
+.matrix button,
+.plain {
+  padding: 4px 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+.matrix button {
+  width: 100%;
+  height: 100%;
+  min-height: 32px;
+}
+.matrix th:first-child button {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.28;
+}
+.matrix code {
+  font-size: 11px;
+  font-weight: 400;
+}
+.matrix thead button {
+  line-height: 1.17;
+  min-height: 54px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.matrix thead i {
+  display: block;
+  width: 25px;
+  height: 4px;
+  margin: 0 auto 5px;
+}
+.matrix .on,
+.matrix .on th,
+.matrix .col {
+  background: #edf6f5;
+}
+.matrix .selected,
+.matrix .selected:hover:not(:disabled) {
+  background: var(--accent);
+  color: white;
+}
+.matrix td {
+  color: #82949e;
+}
+.matrix td button {
+  font-size: 15px;
+  color: #294659;
+}
+.matrix td sup {
+  color: inherit;
+  font-weight: bold;
+}
+.matrix th:first-child button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--accent);
+  padding-left: 10px;
+}
+i.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color);
+  vertical-align: baseline;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 325px;
+  gap: 24px;
+}
+aside {
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+.sub {
+  margin: 5px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+aside .sub {
+  margin-bottom: 13px;
+}
+.workspace > div {
+  min-width: 0;
+}
+.group {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid #e4ebee;
+}
+.group > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex: 1;
+}
+.key {
+  color: white;
+  background: #354f5d;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 12px;
+}
+.group button {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+.group button[aria-pressed="true"] {
+  border-color: #227267;
+  box-shadow: inset 0 0 0 1px var(--accent);
+  font-weight: 600;
+}
+#graph {
+  margin: 4px 0 0;
+  min-width: 0;
+}
+svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  user-select: none;
+  touch-action: pan-y;
+}
+svg text {
+  font: 12px system-ui;
+  fill: var(--muted);
+}
+svg .grip,
+svg.test {
+  cursor: ew-resize;
+  touch-action: none;
+}
+svg .curve {
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.caption {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: start;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.explain {
+  padding: 10px 12px;
+  background: var(--soft);
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.fields {
+  align-items: flex-end;
+  gap: 10px;
+  margin: 10px 0 5px;
+}
+.fields label {
+  min-width: 106px;
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fields input {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  margin-top: 4px;
+  padding: 6px 9px;
+}
+.fields .check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-bottom: 8px;
+  flex: none;
+}
+.check input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+input:disabled {
+  background: var(--soft);
+  color: var(--muted);
+}
+input:invalid {
+  border-color: #ad491a;
+}
+#validation {
+  font-size: 13px;
+  color: #963819;
+}
+.actions {
+  background: var(--soft);
+}
+.actions span {
+  margin-right: auto;
+}
+details {
+  margin-top: 10px;
+}
+summary {
+  font-weight: 600;
+  color: var(--accent);
+}
+details p,
+details li {
+  font-size: 13px;
+  margin: 6px 0;
+}
+details[open] summary + div {
+  padding: 6px 0;
+}
+.scores {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.scores button {
+  flex: 1;
+  text-align: left;
+  min-width: 120px;
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.scores b,
+.totals strong {
+  display: block;
+  font-size: 18px;
+}
+.scores button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.totals {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 12px 15px;
+  background: #eff5f6;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.totals > div:last-child {
+  margin-left: auto;
+}
+.math {
+  font:
+    13px / 1.6 ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.observation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.observation input {
+  width: 106px;
+}
+@media (max-width: 950px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  aside {
+    border-left: 0;
+    padding: 0;
+  }
+  .group {
+    display: inline-flex;
+    margin-right: 10px;
+    vertical-align: top;
+  }
+  .group > div {
+    max-width: 250px;
+  }
+  section,
+  header,
+  .actions {
+    padding: 12px;
+  }
+  .matrix {
+    min-width: 890px;
+  }
+  .tabs {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 600px) {
+  main {
+    margin: 8px auto;
+  }
+  nav {
+    gap: 6px;
+  }
+  nav b {
+    width: 100%;
+  }
+  .matrix th:first-child {
+    width: 178px;
+  }
+  .matrix code {
+    font-size: 10px;
+  }
+  .totals {
+    gap: 8px;
+  }
+  .totals > div:last-child {
+    margin: 0;
+  }
+  .fields label {
+    flex-basis: 40%;
+  }
+  h1 {
+    font-size: 20px;
+  }
+  .actions span {
+    width: 100%;
+  }
+  .tabs {
+    gap: 14px;
+  }
+}
+</style>
+</head>
+<body>
+<nav aria-label="Mockup switcher"><b>MultiRoofs <span> / Interactive mockups</span></b><span>Sample data · Session only</span>
+<button id="rules">Roof assessment</button><button id="inspect">Building inspector</button></nav>
+<main id="panel"></main>
+<script>
+"use strict";
+// Embedded snapshot for offline review. Only surface rules and sample preference evidence are needed.
+const source = {
+  functions: [
+    "Nature · extensive",
+    "Nature · semi-intensive",
+    "Nature · intensive",
+    "Water",
+    "Energy",
+    "Social",
+    "Mobility",
+    "Densification",
+    "Utilities",
+  ],
+  criteria: [
+    {
+      label: "Roof area",
+      attr: "mr_roof-surface-area",
+      rules: [
+        [2, 2, null, null],
+        [2, 2, null, null],
+        [2, 2, null, null],
+        [10, 10, null, null],
+        [10, 10, null, null],
+        [10, 25, null, null],
+        [35, 50, null, null],
+        [35, 50, null, null],
+        null,
+      ],
+    },
+    {
+      label: "Roof height",
+      attr: "mr_roof-height",
+      rules: [
+        [0, 0, 70, 90],
+        [0, 0, 70, 90],
+        [0, 0, 70, 90],
+        null,
+        null,
+        [0, 3, null, null],
+        [0, 0, 70, 90],
+        [9, 9, 70, 90],
+        null,
+      ],
+    },
+    {
+      label: "Roof compactness",
+      attr: "mr_roof-compactness",
+      rules: [
+        [0.0, 0.5, null, null],
+        [0.0, 0.5, null, null],
+        [0.0, 0.5, null, null],
+        [0.0, 0.5, null, null],
+        [0.0, 0.5, null, null],
+        [2, 3, null, null],
+        [1.0, 1.5, null, null],
+        [1.0, 1.5, null, null],
+        [-0.3, 0.2, null, null],
+      ],
+    },
+    {
+      label: "Roof slope",
+      attr: "mr_roof-gradient",
+      rules: [
+        [0, 0, 45, 50],
+        [0, 0, 45, 50],
+        [0, 0, 45, 50],
+        [0, 0, 0, 10],
+        [0, 0, 60, 75],
+        [0, 0, 10, 15],
+        [0, 0, 10, 15],
+        [0, 0, 10, 15],
+        [0, 0, 60, 65],
+      ],
+    },
+    {
+      label: "Sun hours on roof",
+      attr: "mr_roof-sun-hours",
+      rules: [
+        null,
+        null,
+        null,
+        null,
+        [3, 4, null, null],
+        null,
+        [3, 4, null, null],
+        [1, 2, null, null],
+        null,
+      ],
+    },
+    {
+      label: "Solar irradiance",
+      attr: "mr_roof-irradiance",
+      rules: [
+        null,
+        null,
+        null,
+        null,
+        [590, 690, null, null],
+        null,
+        null,
+        null,
+        null,
+      ],
+    },
+  ],
+  threshold: 0.5,
+  preferences: [
+    [
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Distance to green corridor", null, "+zone-green-corridor", null],
+      ["Flood risk", null, null, null],
+      ["Heat island effect", null, null, null],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+    ],
+    [
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Distance to green corridor", null, "+zone-green-corridor", null],
+      ["Flood risk", null, null, null],
+      ["Heat island effect", null, null, null],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+    ],
+    [
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Distance to green corridor", null, "+zone-green-corridor", null],
+      ["Flood risk", null, null, null],
+      ["Heat island effect", null, null, null],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+    ],
+    [
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Flood risk", null, null, null],
+      ["Heat island effect", null, null, null],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+    ],
+    [
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+    ],
+    [
+      ["View from roof", null, "+roof-view-quality", null],
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+      ["Access to public space", null, null, null],
+    ],
+    [
+      ["Building typology", 0.2, "+building-type", "terraced"],
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Ownership", null, "+building-ownership", null],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+      ["Public transport accessibility", null, null, null],
+    ],
+    [
+      ["View from roof", null, "+roof-view-quality", null],
+      ["Building typology", 1, "+building-type", "terraced"],
+      ["Building heritage status", 1, "+building-monument", "false"],
+      ["Ownership", null, "+building-ownership", null],
+      ["Protected area (heritage)", null, "+zone-heritage", null],
+      ["Public transport accessibility", null, null, null],
+    ],
+    [],
+  ],
+  load: [3, 4, 5, 3, 2, 6, 7, 9, 3],
+};
+const attributes = {
+  "mr_roof-surface-area": 47.1,
+  "mr_roof-height": 9.3,
+  "mr_roof-compactness": 1.5,
+  "mr_roof-gradient": 0.4,
+  "mr_roof-sun-hours": 5,
+  "mr_roof-irradiance": 700,
+};
+const descriptions = [
+  "Low-growing vegetation on a shallow substrate, such as a sedum roof.",
+  "A planted roof with a deeper growing layer for a mix of grasses, herbs and shrubs.",
+  "A roof garden designed for larger plants and deeper planting beds.",
+  "Temporary storage of rainfall on the roof to delay runoff.",
+  "On-roof energy generation, such as solar panels.",
+  "Shared outdoor space for people to gather, relax or play.",
+  "Space for movement or parking, such as a cycle route or bicycle parking.",
+  "Additional built space above the existing building.",
+  "Space for equipment and services such as ventilation units.",
+];
+const info = [
+  [
+    "Area of this individual roof surface. Adjacent surfaces are assessed separately.",
+    "m²",
+    0,
+    70,
+    10,
+  ],
+  [
+    "Height reported for this surface in the input model. The engine reads the supplied value directly.",
+    "m",
+    0,
+    100,
+    20,
+  ],
+  [
+    "A unitless measure of surface shape. The engine uses the supplied compactness index without recomputing it.",
+    "",
+    -1,
+    4,
+    1,
+  ],
+  [
+    "Inclination from horizontal. A level surface has a slope of 0°.",
+    "°",
+    0,
+    90,
+    15,
+  ],
+  [
+    "Hours of sunlight reported for this surface. The source determines the observation period.",
+    "h",
+    0,
+    10,
+    2,
+  ],
+  [
+    "Solar energy received per square metre over the period covered by the source data.",
+    "kWh/m²",
+    0,
+    1200,
+    200,
+  ],
+];
+const palette = [
+  "#87b838",
+  "#349446",
+  "#105b37",
+  "#1374d1",
+  "#e6b000",
+  "#cc3846",
+  "#e17113",
+  "#8752bd",
+  "#697987",
+];
+const names = source.functions,
+  criteria = source.criteria;
+const original = criteria.map((c) => c.rules);
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const applied = clone(original),
+  draft = clone(original);
+let inspecting = location.hash === "#inspector",
+  r = inspecting ? 0 : 3,
+  f = 6,
+  test = null,
+  drag = null;
+const el = (id) => document.getElementById(id);
+const round = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const fixed = (x) => (x == null ? "Unknown" : x.toFixed(2));
+const swatch = (i) => `<i class="swatch" style="--color:${palette[i]}"></i> `;
+const val = (x, k = r) =>
+  x == null
+    ? "∞"
+    : x + (info[k][1] === "°" ? "°" : info[k][1] ? ` ${info[k][1]}` : "");
+const coord = () => (inspecting ? applied : draft)[r];
+const observed = (k) => attributes[criteria[k].attr];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const current = () => coord()[f];
+const countChanges = () =>
+  draft.reduce(
+    (n, row, k) => n + row.filter((p, i) => !same(p, applied[k][i])).length,
+    0,
+  );
+function score(p, x) {
+  if (x == null) return null;
+  const [a, b, c, d] = p;
+  if (x >= b && (c == null || x <= c)) return 1;
+  if (x <= a || (d != null && x >= d)) return 0;
+  return round(x < b ? (x - a) / (b - a) : (d - x) / (d - c));
+}
+function calculate(i, override = null) {
+  const scores = applied.map((row, k) =>
+    row[i]
+      ? score(row[i], override != null && k === r ? override : observed(k))
+      : null,
+  );
+  const known = scores.filter(Number.isFinite),
+    min = known.length ? Math.min(...known) : null;
+  const prefs = source.preferences[i],
+    values = prefs.map((p) => p[1]).filter(Number.isFinite);
+  const factor = values.length
+    ? values.reduce((a, b) => a + b) / values.length
+    : 1;
+  const cap = min == null ? null : round(min * factor);
+  const n = applied.filter((row) => row[i]).length;
+  const status =
+    cap === null
+      ? "Unscored"
+      : cap === 0
+        ? "Excluded"
+        : known.length < n
+          ? "Unverified"
+          : cap >= source.threshold
+            ? "Feasible"
+            : "Weak";
+  const evidence = known.length + values.length,
+    total = n + prefs.length;
+  return {
+    scores,
+    min,
+    prefs,
+    values,
+    factor,
+    cap,
+    status,
+    evidence,
+    total,
+    certainty: round(evidence / total),
+    borderline: cap !== 0 && min > 0 && min < 1,
+  };
+}
+function describe(p) {
+  const [a, b, c, d] = p;
+  const full =
+    c == null
+      ? `from ${val(b)} upwards`
+      : b === c
+        ? `only at ${val(b)}`
+        : `from ${val(b)} through ${val(c)}`;
+  const left =
+    a === b
+      ? `Below ${val(a)}, the score is zero.`
+      : `It rises linearly from zero at ${val(a)} to one at ${val(b)}.`;
+  const right =
+    c == null
+      ? "There is no upper limit."
+      : c === d
+        ? `Above ${val(c)}, the score is zero.`
+        : `It falls linearly to zero at ${val(d)}.`;
+  return `Full score ${full}. ${a === b && a === 0 && info[r][2] === 0 ? "" : `${left} `}${right}`;
+}
+function groups() {
+  const map = new Map();
+  coord().forEach((p, i) => {
+    if (!p) return;
+    const key = JSON.stringify(p);
+    if (!map.has(key))
+      map.set(key, { points: p, ids: [], number: map.size + 1 });
+    map.get(key).ids.push(i);
+  });
+  return [...map.values()];
+}
+function choose(k, i) {
+  if (k !== r) test = null;
+  r = k;
+  f = coord()[i] ? i : coord().findIndex(Boolean);
+  render();
+}
+function chooseFunction(i) {
+  choose(coord()[i] ? r : applied.findIndex((row) => row[i]), i);
+}
+function matrix() {
+  return (
+    '<div class="split"><h2>Which requirements apply?</h2><small>✓ Applies &nbsp; · &nbsp; — Does not apply &nbsp; · &nbsp; * Draft change</small></div>' +
+    '<div class="scroll"><table class="matrix" aria-label="Surface requirements by rooftop function"><thead><tr><th>Criterion / CityJSON attribute</th>' +
+    names
+      .map(
+        (name, i) =>
+          `<th scope="col"><button data-column="${i}" aria-pressed="${i === f}"><i style="background:${palette[i]}"></i>${name.replace(" · ", "<br>")}</button></th>`,
+      )
+      .join("") +
+    "</tr></thead><tbody>" +
+    criteria
+      .map(
+        (c, k) =>
+          '<tr class="' +
+          (k === r ? "on" : "") +
+          '"><th scope="row"><button aria-pressed="' +
+          (r === k) +
+          '" onclick="choose(' +
+          k +
+          ',f)">' +
+          c.label +
+          "<code>" +
+          c.attr +
+          "</code></button></th>" +
+          draft[k]
+            .map(
+              (p, i) =>
+                `<td class="${i === f ? "col" : ""}">${p ? `<button data-cell="${k}-${i}" aria-label="${c.label}, ${names[i]}, applies" class="${k === r && i === f ? "selected" : ""}" onclick="choose(${k},${i})">✓${!same(p, applied[k][i]) ? "<sup>*</sup>" : ""}</button>` : '<span aria-label="Does not apply">—</span>'}</td>`,
+            )
+            .join("") +
+          "</tr>",
+      )
+      .join("") +
+    "</tbody></table></div><details><summary>Where do these values come from? How is capacity calculated?</summary><p>Each row reads a field on the selected CityJSON <code>geometry[].semantics.surfaces[]</code> entry of type <code>RoofSurface</code>. A dash means the engine skips the criterion for this function, even if a curve exists in the source file.</p><p>Each applicable curve scores its observation from 0 to 1. Capacity is the lowest known requirement score multiplied by the mean of known Building preferences, rounded to two decimals. Missing preferences default to a factor of 1 when none can be scored. A missing requirement can make a positive capacity Unverified. A zero capacity is Excluded. No known requirements means Unscored.</p><p>The Building field <code>+building-load-bearing-capacity</code> is checked separately. For " +
+    names[f] +
+    ", the minimum is " +
+    source.load[f] +
+    " points.</p></details>"
+  );
+}
+
+function legend() {
+  return (
+    '<h3>Rooftop functions</h3><p class="sub">Select a label. Each number identifies one curve. Grouped labels have identical points.</p>' +
+    groups()
+      .map(
+        (g) =>
+          `<div class="group"><span class="key">${g.number}</span><div>${g.ids.map((i) => `<button aria-pressed="${i === f}" onclick="choose(r,${i})">${swatch(i)}${names[i]}</button>`).join("")}</div></div>`,
+      )
+      .join("") +
+    '<div class="explain"><b>' +
+    swatch(f) +
+    names[f] +
+    "</b><p>" +
+    descriptions[f] +
+    "</p></div>" +
+    '<div class="hint">' +
+    (inspecting
+      ? "Rules are locked in the inspector."
+      : "Editing changes only the selected function, even when its curve is shared.") +
+    "</div>"
+  );
+}
+const labels = ["Lower cutoff", "Lower bound", "Upper bound", "Upper cutoff"];
+function fields() {
+  return (
+    '<div class="fields">' +
+    current()
+      .map(
+        (v, i) =>
+          `<label>${"ABCD"[i]} · ${labels[i]}<input id="p${i}" ${v == null ? 'type="text" disabled value="Unbounded"' : `type="number" step="any" value="${v}"`} ></label>`,
+      )
+      .join("") +
+    '<label class="check"><input type="checkbox" id="open-end" ' +
+    (current()[2] === null ? "checked" : "") +
+    '>No upper limit</label></div><div id="validation" role="status"></div><div class="split"><small>Drag A–D horizontally or enter exact values in ' +
+    (info[r][1] || "index units") +
+    '. Equal values create a step.</small><button class="plain" id="undo" onclick="draft[r][f]=clone(applied[r][f]);render()">Undo curve changes</button></div>'
+  );
+}
+function numberChange(i) {
+  const field = el(`p${i}`),
+    v = field.valueAsNumber,
+    p = current();
+  const valid =
+    Number.isFinite(v) &&
+    v >= (p[i - 1] ?? -Infinity) &&
+    v <= (p[i + 1] ?? Infinity);
+  field.setCustomValidity(valid ? "" : "Keep A ≤ B ≤ C ≤ D");
+  el("validation").textContent = valid
+    ? ""
+    : "Keep A ≤ B ≤ C ≤ D. Leaving this field restores its last valid value.";
+  if (valid) {
+    p[i] = v;
+    refresh();
+  }
+}
+function finishNumber(i) {
+  const field = el(`p${i}`);
+  field.value = current()[i];
+  field.setCustomValidity("");
+  el("validation").textContent = "";
+}
+const closedEnds = new WeakMap();
+function openEnd(open) {
+  const p = current(),
+    step = info[r][4];
+  if (open) closedEnds.set(p, p.slice());
+  const last = closedEnds.get(p) ?? applied[r][f];
+  const upper = Math.max(p[1], last[2] ?? p[1] + step);
+  p[2] = open ? null : upper;
+  p[3] = open ? null : Math.max(upper, last[3] ?? upper + step);
+  render();
+}
+function arithmetic(x, p) {
+  const [a, b, c, d] = p,
+    s = score(p, x);
+  if (x == null) return "Missing observation · skipped";
+  if (x >= b && (c == null || x <= c))
+    return `${val(x)} is in the full-score range → 1.00`;
+  if (x <= a || (d != null && x >= d))
+    return `${val(x)} is at or beyond the zero-score cutoff → 0.00`;
+  return `${x < b ? `(${x} − ${a}) / (${b} − ${a})` : `(${d} − ${x}) / (${d} − ${c})`} → ${fixed(s)}`;
+}
+function inspectorHeader() {
+  return (
+    '<div class="split"><div><h2>R1 · Müllerkade</h2><p class="sub">Workbook example adapted from the app test fixture · One roof surface</p></div><label>Rooftop function &nbsp;<select id="function-select">' +
+    names
+      .map(
+        (n, i) =>
+          `<option value="${i}" ${f === i ? "selected" : ""}>${n}</option>`,
+      )
+      .join("") +
+    "</select></label></div>" +
+    '<div id="result"></div><details id="evidence"><summary>Inspect the capacity arithmetic and evidence</summary><div id="breakdown"></div></details>'
+  );
+}
+function result() {
+  const s = calculate(f, test),
+    base = calculate(f);
+  const limiting = criteria
+    .filter((_, k) => s.scores[k] === s.min && s.min !== null)
+    .map((c) => c.label)
+    .join(", ");
+  el("result").innerHTML =
+    '<div class="scores">' +
+    criteria
+      .map((c, k) =>
+        applied[k][f]
+          ? `<button aria-pressed="${k === r}" onclick="choose(${k},f)">${c.label}<b>${fixed(s.scores[k])}</b>${val(test != null && k === r ? test : observed(k), k)}${test != null && k === r ? " · test" : ""}</button>`
+          : `<button disabled>${c.label}<b>—</b>Does not apply</button>`,
+      )
+      .join("") +
+    "</div>" +
+    '<div class="totals"><div>Minimum<strong>' +
+    fixed(s.min) +
+    "</strong></div> × <div>Preferences<strong>" +
+    fixed(s.factor) +
+    "</strong></div> = <div>" +
+    (test == null ? "Capacity" : "Test capacity") +
+    "<strong>" +
+    fixed(s.cap) +
+    " · " +
+    s.status +
+    "</strong></div><div>Certainty<strong>" +
+    s.evidence +
+    " / " +
+    s.total +
+    " · " +
+    fixed(s.certainty) +
+    "</strong></div><div>" +
+    (test != null
+      ? `Observed capacity<strong>${fixed(base.cap)} · ${base.status}</strong>`
+      : `Feasibility threshold<strong>${fixed(source.threshold)}</strong>`) +
+    "</div></div>" +
+    '<p class="sub">' +
+    (s.min === 1
+      ? "All applicable requirements score 1.00."
+      : s.min == null
+        ? "No known requirements."
+        : `Lowest score from ${limiting}.`) +
+    (s.borderline
+      ? " Borderline because the minimum is between 0 and 1."
+      : "") +
+    " " +
+    (s.status === "Weak"
+      ? `Capacity is below ${fixed(source.threshold)}.`
+      : s.status === "Feasible"
+        ? `Capacity meets the ${fixed(source.threshold)} threshold.`
+        : s.status === "Excluded"
+          ? "A zero capacity excludes this function."
+          : "") +
+    "</p>";
+  el("breakdown").innerHTML =
+    '<p class="math">min(' +
+    s.scores.filter(Number.isFinite).map(fixed).join(", ") +
+    ") × " +
+    (s.values.length
+      ? `((${s.values.map(fixed).join(" + ")}) / ${s.values.length})`
+      : "1") +
+    " = " +
+    (s.cap == null
+      ? "Unscored"
+      : `${Number((s.min * s.factor).toFixed(6))} → ${fixed(s.cap)}`) +
+    "</p>" +
+    "<b>Building preferences</b><ul>" +
+    s.prefs
+      .map(
+        ([name, v, field, value]) =>
+          `<li>${name} · ${field ? `<code>${field}</code>` : "No mapped field"} · ${v == null ? "Unknown, skipped" : `${value} → ${fixed(v)}`}</li>`,
+      )
+      .join("") +
+    "</ul>" +
+    "<p>" +
+    (s.values.length
+      ? "The factor averages the scored preferences."
+      : "No scored preferences. The factor defaults to 1.") +
+    " Certainty counts " +
+    s.evidence +
+    " known scores across " +
+    s.total +
+    " applicable requirements and preferences. Missing preferences alone do not trigger Unverified.</p>" +
+    "<p>The separate Building load-bearing check needs " +
+    source.load[f] +
+    " points for " +
+    names[f] +
+    ". This sample omits <code>+building-load-bearing-capacity</code>.</p>";
+}
+function observationControls() {
+  return `<div class="observation"><b>Observed ${val(observed(r))}</b><label>Test value <input id="test" type="number" step="any" value="${observed(r)}" oninput="tryValue(this.valueAsNumber)" onchange="this.value=test??observed(r)"> ${info[r][1]}</label><button onclick="test=null;refresh()">Use observed value</button></div><p class="sub">Drag along the graph to test one observation. The dashed line stays at the recorded value. Switching criteria clears the test.</p><div id="formula" class="math"></div>`;
+}
+function tryValue(x) {
+  if (Number.isFinite(x)) {
+    test = x;
+    refresh();
+  }
+}
+function render() {
+  el("rules").setAttribute("aria-pressed", !inspecting);
+  el("inspect").setAttribute("aria-pressed", inspecting);
+  const c = criteria[r],
+    oldScroll = document.querySelector(".scroll")?.scrollLeft || 0;
+  const expanded = !!document.querySelector("details[open]");
+  el("panel").innerHTML =
+    "<header><h1>" +
+    (inspecting ? "Building inspector" : "Roof assessment") +
+    '</h1><span class="hint">' +
+    (inspecting
+      ? "Applied rules · Read-only curves"
+      : "Configuration · Applies to all surfaces in this preview") +
+    "</span></header>" +
+    '<div class="tabs">' +
+    (inspecting
+      ? "<b>Roof surface</b><span>Sample data</span>"
+      : '<b>Rules</b><span aria-disabled="true">Combinations · Later</span>') +
+    "</div>" +
+    "<section>" +
+    (inspecting ? inspectorHeader() : matrix()) +
+    "</section>" +
+    '<section class="workspace"><div><div class="caption"><div><h2>' +
+    c.label +
+    (info[r][1] ? ` (${info[r][1]})` : "") +
+    '</h2><p class="sub">' +
+    info[r][0] +
+    "</p></div><code>RoofSurface · " +
+    c.attr +
+    "</code></div>" +
+    '<div id="graph"></div><div class="explain" id="description"></div>' +
+    (inspecting ? observationControls() : fields()) +
+    '</div><aside id="legend"></aside></section>' +
+    (inspecting
+      ? ""
+      : '<footer class="actions"><span id="state" class="small" role="status"></span><button id="reset" onclick="draft=clone(original);render()">Load defaults into draft</button><button id="discard" onclick="draft=clone(applied);render()">Discard draft</button><button id="apply" class="primary" onclick="applied=clone(draft);render()">Apply to mockup</button></footer>');
+  if (!inspecting) {
+    document.querySelector(".scroll").scrollLeft = oldScroll;
+    document.querySelectorAll("[data-column]").forEach((button) => {
+      button.onclick = () => chooseFunction(+button.dataset.column);
+    });
+    current().forEach((_, i) => {
+      const field = el(`p${i}`);
+      field.oninput = () => numberChange(i);
+      field.onblur = () => finishNumber(i);
+    });
+    el("open-end").onchange = (e) => openEnd(e.target.checked);
+  } else
+    el("function-select").onchange = (e) => chooseFunction(+e.target.value);
+  if (expanded) document.querySelector("details").open = true;
+  refresh();
+}
+function refresh() {
+  el("legend").innerHTML = legend();
+  el("description").innerHTML =
+    `<b>${swatch(f)}${names[f]} · ${criteria[r].label}</b><p>${describe(current())}</p>`;
+  if (inspecting) {
+    result();
+    if (document.activeElement !== el("test"))
+      el("test").value = test ?? observed(r);
+    el("formula").innerHTML =
+      `Observed · ${arithmetic(observed(r), current())}${test == null ? "" : `<br>Test · ${arithmetic(test, current())}`}`;
+  } else {
+    const n = countChanges();
+    el("undo").disabled = same(current(), applied[r][f]);
+    el("discard").disabled = el("apply").disabled = !n;
+    el("reset").disabled = same(draft, original);
+    el("state").textContent =
+      `${n ? `${n} draft change${n === 1 ? "" : "s"}. Apply to update the inspector.` : same(applied, original) ? "Using default rules." : "Custom rules applied to this mockup."} Reloading restores defaults.`;
+
+    document.querySelector(`[data-cell="${r}-${f}"]`).innerHTML =
+      `✓${same(current(), applied[r][f]) ? "" : "<sup>*</sup>"}`;
+  }
+  draw();
+}
+
+let scale;
+function domain() {
+  const xs = coord().filter(Boolean).flat().filter(Number.isFinite);
+  if (inspecting) xs.push(observed(r), test ?? observed(r));
+  const lo = Math.min(info[r][2], ...xs),
+    hi = Math.max(info[r][3], ...xs);
+  return [lo, hi];
+}
+function draw() {
+  const node = el("graph"),
+    width = Math.max(350, node.clientWidth),
+    L = 42,
+    R = width - 24,
+    T = 49,
+    B = 206;
+  const [min, max] = drag?.domain ?? domain();
+  const X = (x) => L + ((x - min) / (max - min)) * (R - L),
+    Y = (y) => B - (B - T) * y;
+  scale = { min, max, L, R, width };
+  const color = palette[f];
+  const line = (x, y, x2, y2, stroke, extra = "") =>
+    `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${stroke}" ${extra}/>`;
+  const txt = (x, y, label, extra = "") =>
+    `<text text-anchor="middle" x="${x}" y="${y}" ${extra}>${label}</text>`;
+  let svg = `<svg viewBox="0 0 ${width} 257" class="${inspecting ? "test" : ""}" aria-label="${criteria[r].label} membership curves for ${coord().filter(Boolean).length} functions" role="img">`;
+  svg += txt(23, 14, "Score");
+  for (let j = 0; j <= 4; j++) {
+    const y = Y(j / 4);
+    svg += line(L, y, R, y, "#dbe4e9") + txt(18, y + 4, fixed(j / 4));
+  }
+  const ticks = Math.min(
+    Math.max(2, Math.floor((R - L) / 67)),
+    Math.round((max - min) / info[r][4]),
+  );
+  const n =
+    width > 620 && min === info[r][2] && max === info[r][3]
+      ? Math.round((max - min) / info[r][4])
+      : ticks;
+  for (let j = 0; j <= n; j++) {
+    const v = min + ((max - min) * j) / n,
+      x = X(v);
+    svg += line(x, T, x, B, "#e2eaed") + txt(x, 245, round(v));
+  }
+  const occupied = inspecting
+    ? [observed(r), test ?? observed(r)].map((v) => [
+        X(v),
+        Y(score(current(), v)),
+      ])
+    : [];
+  const fadedBadges = [];
+  // Fade comparison curves and their numbered labels as a single layer.
+  svg += '<g opacity="0.25">';
+  let activeCurve = "";
+  for (const g of groups()) {
+    const selected = g.ids.includes(f),
+      i = selected ? f : g.ids[0];
+    const [a, b, c, d] = g.points;
+    const points = [
+      [min, 0],
+      [a, 0],
+      [b, 1],
+      [c ?? max, 1],
+      ...(d === null
+        ? []
+        : [
+            [d, 0],
+            [max, 0],
+          ]),
+    ]
+      .map(([x, y]) => `${X(x)},${Y(y)}`)
+      .join(" ");
+    let curve = `<polyline class="curve" data-f="${i}" fill="none" stroke="${palette[i]}" stroke-width="${selected ? 3.7 : 2.4}" stroke-linejoin="round" points="${points}"/>`;
+    if (c === null)
+      curve += `<path d="M${R - 6} ${T - 5}l7 5 -7 5" fill="none" stroke="${palette[i]}" stroke-width="2"/>`;
+    if (selected)
+      activeCurve = `<polygon points="${points} ${R},${B}" fill="${color}" opacity=".075"/>${curve}`;
+    else svg += curve;
+    const left = c === null || b - a > d - c;
+    const x = X(left ? (a + b) / 2 : (c + d) / 2),
+      y = Y(0.5);
+    let by = y,
+      bx = x;
+    for (let m = 0; m < 36; m++) {
+      by = y + [0, -26, 26, -52, 52][m % 5];
+      bx = x + [0, 27, -27, 54, -54, 81, -81, 108][Math.floor(m / 5)];
+      if (
+        bx >= L &&
+        bx <= R &&
+        !occupied.some(([u, v]) => Math.hypot(u - bx, v - by) < 24)
+      )
+        break;
+    }
+    occupied.push([bx, by]);
+    const badge = `<g data-f="${i}" style="cursor:pointer">${line(x, y, bx, by, palette[i])}<circle cx="${bx}" cy="${by}" r="11" fill="white" stroke="${palette[i]}" stroke-width="2"/>${txt(bx, by + 4, g.number, 'style="fill:#183646;font-weight:650"')}</g>`;
+    if (selected) activeCurve += badge;
+    else fadedBadges.push(badge);
+  }
+  svg += `${fadedBadges.join("")}</g>${activeCurve}`;
+  if (inspecting) {
+    const origin = observed(r),
+      x = test ?? origin;
+    svg += line(
+      X(origin),
+      T - 9,
+      X(origin),
+      B,
+      "#213a4a",
+      'stroke-dasharray="4 4" stroke-width="2"',
+    );
+    svg += `<circle cx="${X(origin)}" cy="${Y(score(current(), origin))}" r="6" fill="white" stroke="#213a4a" stroke-width="2"/>`;
+    if (test !== null)
+      svg += `${line(X(test), T - 9, X(test), B, color, 'stroke-width="2"')}<circle cx="${X(test)}" cy="${Y(score(current(), test))}" r="6" stroke="white" stroke-width="2" fill="${color}"/>`;
+    svg += txt(
+      Math.max(97, Math.min(width - 74, X(x))),
+      29,
+      (test === null ? "Observed " : "Test ") + val(x),
+      'style="fill:#152f3c;font-weight:600"',
+    );
+  } else {
+    const p = current();
+    for (let j = 0; j < 4; j++) {
+      if (p[j] === null) continue;
+      const x = X(p[j]),
+        top = j === 1 || j === 2,
+        y = top ? T : B;
+      const neighbour = 3 - j,
+        close = p[neighbour] !== null && Math.abs(x - X(p[neighbour])) < 29;
+      let hx = close ? (X(p[neighbour]) + x) / 2 + (j < 2 ? -14 : 14) : x;
+      hx = Math.max(17, Math.min(width - 13, hx));
+      const hy = top ? T - 21 : B + 17;
+      svg +=
+        line(x, y, hx, hy, color, 'stroke-width="1.5"') +
+        '<g class="grip" data-point="' +
+        j +
+        '"><title>' +
+        labels[j] +
+        " · " +
+        val(p[j]) +
+        '</title><circle cx="' +
+        x +
+        '" cy="' +
+        y +
+        '" r="5" fill="white" stroke="' +
+        color +
+        '" stroke-width="3"/><circle cx="' +
+        hx +
+        '" cy="' +
+        hy +
+        '" r="11" fill="#203d4c"/>' +
+        txt(hx, hy + 4, "ABCD"[j], 'style="fill:white;font-weight:600"') +
+        "</g>";
+    }
+  }
+  node.innerHTML = `${svg}</svg>`;
+}
+document.addEventListener("pointerdown", (e) => {
+  const svg = e.target.closest("#graph svg");
+  if (!svg || e.button !== 0) return;
+  const pin = e.target.closest("[data-point]"),
+    curve = e.target.closest("[data-f]");
+  if (!pin && !inspecting) {
+    if (curve) choose(r, +curve.dataset.f);
+    return;
+  }
+  const j = pin ? +pin.dataset.point : null;
+  const rect = svg.getBoundingClientRect();
+  const { min, max, width, L, R } = scale;
+  const units = ((max - min) * width) / ((R - L) * rect.width);
+  drag = {
+    domain: [min, max],
+    id: e.pointerId,
+    j,
+    units,
+    start: e.clientX,
+    origin: pin ? current()[j] : null,
+    offset: rect.left + (L * rect.width) / width,
+  };
+  el("graph").setPointerCapture(e.pointerId);
+  e.preventDefault();
+  if (inspecting) move(e);
+});
+function move(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const {
+    domain: [min, max],
+    j,
+    start,
+    units,
+    origin,
+    offset,
+  } = drag;
+  const v = round(
+    inspecting
+      ? min + (e.clientX - offset) * units
+      : origin + (e.clientX - start) * units,
+  );
+  if (inspecting) {
+    tryValue(Math.min(max, Math.max(min, v)));
+    return;
+  }
+  const p = current();
+  p[j] = Math.min(p[j + 1] ?? max, Math.max(p[j - 1] ?? min, v));
+  el(`p${j}`).value = p[j];
+  refresh();
+}
+document.addEventListener("pointermove", move);
+function release(e) {
+  if (drag?.id === e.pointerId) {
+    drag = null;
+    draw();
+  }
+}
+document.addEventListener("pointerup", release);
+document.addEventListener("pointercancel", release);
+window.addEventListener("resize", draw);
+const views = { rules: [3, 6], inspector: [0, 6] };
+function switchView() {
+  views[inspecting ? "inspector" : "rules"] = [r, f];
+  inspecting = location.hash === "#inspector";
+  [r, f] = views[inspecting ? "inspector" : "rules"];
+  drag = null;
+  test = null;
+  el("panel").innerHTML = "";
+  render();
+}
+el("rules").onclick = () => {
+  location.hash = "rules";
+};
+el("inspect").onclick = () => {
+  location.hash = "inspector";
+};
+window.addEventListener("hashchange", switchView);
+render();
+</script>
+</body>
+</html>
