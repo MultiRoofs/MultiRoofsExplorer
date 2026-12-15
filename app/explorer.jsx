@@ -35,7 +35,7 @@ import {
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { FilterControls } from "./filter-controls";
 import { MapAttribution, MapNavigation } from "./map-controls";
-import { RoofAssessment } from "./roof-assessment";
+import { RoofAssessment } from "./roof-assessment/roof-assessment";
 import {
   evaluateRoofCombinations,
   evaluateRoofDataset,
@@ -332,7 +332,7 @@ export default function Explorer() {
               <>
                 <MenuSeparator />
                 <MenuGroup aria-describedby={roofCountsId}>
-                  <MenuGroupLabel>Debug info</MenuGroupLabel>
+                  <MenuGroupLabel>Roof surfaces</MenuGroupLabel>
                   <p className="debug-roof-counts" id={roofCountsId}>
                     {roofCountSummary(model.roofAssessment)}
                   </p>
@@ -346,8 +346,7 @@ export default function Explorer() {
           <RoofAssessment
             key={model.request}
             controller={assessmentDialog}
-            buildings={model.roofAssessment.buildings}
-            surfaceCount={model.roofAssessment.surfaceCount}
+            assessment={model.roofAssessment}
             appliedRules={model.roofRules}
             onApplyRules={applyRoofRules}
             combinations={model.combinations}

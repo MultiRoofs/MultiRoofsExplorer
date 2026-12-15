@@ -9,6 +9,7 @@ import {
 } from "@ui-sdk/react/slider";
 import { useEffect, useRef, useState } from "react";
 import { ATTRIBUTE_COLOR_BIN_COUNT } from "vimoc/colors";
+import { ColorSwatch } from "./color-swatch";
 import { missingAttributeColor } from "./model-colors";
 
 const formatBound = new Intl.NumberFormat("en", {
@@ -59,16 +60,6 @@ export function rampBackground(colors, range) {
     return `${color} ${(100 * position) / rangeSteps}%`;
   });
   return `linear-gradient(var(--ramp-direction), ${stops.join(", ")})`;
-}
-
-export function ColorSwatch({ color }) {
-  return (
-    <i
-      className="legend-swatch"
-      style={{ backgroundColor: color }}
-      aria-hidden="true"
-    />
-  );
 }
 
 function chartScale(chart) {

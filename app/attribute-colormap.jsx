@@ -47,9 +47,9 @@ import {
   rooftopFunctionGroup,
 } from "./attribute-fields";
 import { AttributeFieldPicker } from "./attribute-picker";
+import { ColorSwatch } from "./color-swatch";
 import { defaultModelColors, missingAttributeColor } from "./model-colors";
 import {
-  ColorSwatch,
   ContinuousLegend,
   formatValue,
   fullRange,

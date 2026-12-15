@@ -387,10 +387,13 @@
 }
 
 .roof-assessment[data-slot="dialog-content"] {
-  display: block;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(82rem, calc(100vw - 2 * var(--app-inset)));
   max-width: none;
+  height: 93rem;
   max-height: calc(100dvh - 2 * var(--app-inset));
+  overflow: hidden;
   padding: 0;
   border: 1px solid var(--app-edge);
   border-radius: var(--app-panel-radius);
@@ -434,12 +437,19 @@
   font-weight: 650;
 }
 
+.roof-assessment [data-slot="tabs"] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
 .roof-assessment [data-slot="tabs-list"] {
   padding-inline: 1rem;
   border-color: var(--app-divider);
 }
 .roof-assessment [data-slot="tabs-panel"] {
   min-width: 0;
+  min-height: 0;
+  overflow: auto;
 }
 .assessment-rules {
   padding: 0 1.25rem;
@@ -447,9 +457,7 @@
 }
 .rule-heading,
 .assessment-rule-actions,
-.assessment-combination-actions,
-.curve-group,
-.curve-group > div {
+.assessment-combination-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -475,6 +483,40 @@
 .assessment-rules :is(details, p) {
   margin-block: 0.375rem;
 }
+.rule-matrix-title {
+  margin-block-start: 0.75rem;
+}
+.rule-help {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: start;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem;
+  background: var(--app-surface-soft);
+  margin-block: 0.375rem;
+  font-size: 0.8rem;
+}
+.rule-help :is(h3, caption) {
+  text-align: start;
+  font-weight: 650;
+  margin-block-end: 0.5rem;
+}
+.rule-help dl {
+  display: grid;
+  grid-template-columns: minmax(5rem, 8rem) 1fr;
+  gap: 0.375rem 0.75rem;
+}
+.rule-help dt {
+  font-weight: 650;
+}
+.rule-help :is(th, td) {
+  text-align: start;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--app-divider);
+}
+.rule-building-check th {
+  padding: 0.375rem 0.2rem;
+}
 .rule-scroll {
   overflow-x: auto;
   margin-block: 0.45rem;
@@ -499,7 +541,7 @@
 .rule-matrix [data-slot="button"] {
   width: 100%;
   height: auto;
-  min-height: 2rem;
+  min-height: 1.75rem;
   padding: 0.2rem;
   background: none;
   color: inherit;
@@ -516,11 +558,6 @@
 .rule-matrix th:first-child [data-slot="button"] {
   text-align: left;
 }
-.rule-matrix code {
-  display: block;
-  font-size: 0.6875rem;
-  font-weight: 400;
-}
 .rule-matrix thead span {
   display: block;
   margin: 0 auto 0.25rem;
@@ -533,7 +570,7 @@
   background: var(--app-surface-soft);
 }
 .rule-matrix [data-slot="button"]:hover,
-.curve-group [data-slot="button"][aria-pressed="true"] {
+.curve-function [data-slot="button"][aria-pressed="true"] {
   background: var(--app-hover);
 }
 .rule-matrix td [data-slot="button"][aria-pressed="true"] {
@@ -562,15 +599,21 @@
 .rule-workspace h3 {
   font-weight: 650;
 }
-.curve-group {
-  flex-wrap: nowrap;
-  padding-block: 0.4rem;
-  border-top: 1px solid var(--app-divider);
+.curve-function-list {
+  display: grid;
+  grid-auto-rows: 2rem;
+  gap: 0.125rem;
 }
-.curve-group > span {
+.curve-function {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 0.625rem;
+}
+.curve-function > span {
   display: grid;
   place-items: center;
-  flex: none;
   width: 1.35rem;
   height: 1.35rem;
   border-radius: 50%;
@@ -578,17 +621,18 @@
   background: var(--app-ink);
   font-size: 0.75rem;
 }
-.curve-group > div {
-  gap: 0.25rem;
+.curve-function:has(button:disabled) > span {
+  background: var(--app-surface-soft);
+  color: var(--app-muted);
 }
-.curve-group [data-slot="button"],
+.curve-function [data-slot="button"],
 .rule-heading [data-slot="button"] {
   font-size: 0.75rem;
   padding: 0.25rem 0.4rem;
   height: auto;
   border-color: var(--app-edge);
 }
-.curve-group [data-slot="button"][aria-pressed="true"] {
+.curve-function [data-slot="button"][aria-pressed="true"] {
   border-color: var(--app-focus);
   box-shadow: inset 0 0 0 1px var(--app-focus);
 }
@@ -600,6 +644,20 @@
 }
 .rule-description p {
   margin-bottom: 0;
+}
+.assessment-rules .curve-criterion-details {
+  min-block-size: 5rem;
+  padding-block: 0.375rem 0.625rem;
+}
+.assessment-rules .curve-criterion-details p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.assessment-rules .curve-criterion-details .curve-source {
+  margin-block-start: 0.25rem;
+}
+.assessment-rules .rule-description p {
+  min-block-size: 3lh;
 }
 .membership-graph svg {
   display: block;
@@ -618,13 +676,29 @@
 }
 .assessment-parameters {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 9rem)) max-content;
   align-items: end;
-  gap: 0.5rem;
-  margin-block: 0.75rem;
+  gap: 0.875rem 1rem;
+  margin-block: 1rem 1.25rem;
 }
 .assessment-parameters :is([data-slot="label"], [data-slot="field-label"]) {
   font-size: 0.75rem;
+}
+.assessment-parameters [data-slot="field-label"]:has(.rule-point-marker) {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.rule-point-marker {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: var(--app-ink);
+  color: white;
+  font-weight: 600;
 }
 .assessment-parameters [data-slot="field"] {
   min-width: 0;
@@ -633,18 +707,23 @@
   width: 100%;
   min-width: 0;
   margin: 0;
+  text-align: center;
   border-radius: var(--app-radius);
 }
 .assessment-parameters .rule-open-end {
+  min-block-size: 2.25rem;
   flex-direction: row;
   align-items: center;
   gap: 0.375rem;
-  align-self: center;
+}
+.assessment-parameters
+  :is([data-slot="number-input-control"], .rule-unbounded) {
+  block-size: 2.25rem;
 }
 .rule-unbounded {
   display: flex;
   align-items: center;
-  min-height: 2.25rem;
+  justify-content: center;
   padding: 0.375rem;
   color: var(--app-muted);
   background: var(--app-surface-soft);
@@ -663,14 +742,6 @@
   color: var(--app-muted);
   font-size: 0.8rem;
 }
-@media (max-width: 70rem) {
-  .assessment-parameters {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .assessment-parameters .rule-open-end {
-    grid-column: 1 / -1;
-  }
-}
 @media (max-width: 60rem) {
   .rule-workspace {
     grid-template-columns: 1fr;
@@ -679,11 +750,13 @@
     border: 0;
     padding: 0;
   }
-  .curve-group {
-    flex-wrap: wrap;
-  }
   .assessment-rule-actions {
     position: static;
+  }
+}
+@media (max-width: 48rem) {
+  .rule-help {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 40rem) {
@@ -691,7 +764,10 @@
     padding-inline: 0.75rem;
   }
   .assessment-parameters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 9rem));
+  }
+  .assessment-parameters .rule-open-end {
+    grid-column: 1 / -1;
   }
   .rule-matrix th:first-child {
     position: static;
@@ -706,6 +782,24 @@
 .assessment-options {
   max-width: calc(100vw - 2 * var(--app-inset));
   overflow-wrap: anywhere;
+}
+
+.roof-selection {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.roof-selection [data-slot="select-value"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 38rem) {
+  .roof-selection {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .assessment-body table {
