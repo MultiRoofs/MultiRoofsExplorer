@@ -25,6 +25,11 @@ import {
   ProgressTrack,
 } from "@ui-sdk/react/progress";
 import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import {
   createToaster,
   Toast,
   ToastClose,
@@ -33,6 +38,7 @@ import {
   ToastTitle,
 } from "@ui-sdk/react/toast";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { BuildingInspector } from "./building-inspector/building-inspector";
 import { FilterControls } from "./filter-controls";
 import { MapAttribution, MapNavigation } from "./map-controls";
 import { RoofAssessment } from "./roof-assessment/roof-assessment";
@@ -85,6 +91,7 @@ export default function Explorer() {
   const [dragging, setDragging] = useState(false);
   const [model, setModel] = useState(null);
   const [loadingStage, setLoadingStage] = useState(null);
+  const [selectionMode, setSelectionMode] = useState("surfaces");
 
   useEffect(
     () => () => {
@@ -140,6 +147,7 @@ export default function Explorer() {
           viewer = createMapViewer(mapElement.current, dataset);
           viewerRef.current = viewer;
         }
+        viewer.setPickingEnabled(Boolean(roofAssessment?.buildings.length));
         viewer.fitToData();
         setModel({
           dataset,
@@ -304,53 +312,86 @@ export default function Explorer() {
     <main className="explorer">
       <div className="map-pane" ref={mapElement} inert={!model} />
 
-      <div className="app-heading">
-        <Menu onAction={onMenuAction}>
-          <MenuTrigger className="brand-button">
-            <span className="menu-icon" aria-hidden="true" />
-            <span className="brand-wordmark">MultiRoofs</span>
-          </MenuTrigger>
-          <MenuContent
-            className="app-menu"
-            side="right"
-            align="start"
-            sideOffset={8}
-          >
-            <MenuItem
-              value="open"
-              data-agent-confirm="Choose a CityJSON file from your device"
+      <div className="app-side">
+        <div className="app-heading">
+          <Menu onAction={onMenuAction}>
+            <MenuTrigger className="brand-button">
+              <span className="menu-icon" aria-hidden="true" />
+              <span className="brand-wordmark">MultiRoofs</span>
+            </MenuTrigger>
+            <MenuContent
+              className="app-menu"
+              side="right"
+              align="start"
+              sideOffset={8}
             >
-              Open CityJSON…
-            </MenuItem>
-            {model && (
-              <>
-                <MenuItem value="fit">Zoom to model</MenuItem>
-                <MenuItem value="remove">Remove model</MenuItem>
-              </>
-            )}
-            {model?.roofAssessment && (
-              <>
-                <MenuSeparator />
-                <MenuGroup aria-describedby={roofCountsId}>
-                  <MenuGroupLabel>Roof surfaces</MenuGroupLabel>
-                  <p className="debug-roof-counts" id={roofCountsId}>
-                    {roofCountSummary(model.roofAssessment)}
-                  </p>
-                  <MenuItem value="assessment">Roof assessment</MenuItem>
-                </MenuGroup>
-              </>
-            )}
-          </MenuContent>
-        </Menu>
-        {model?.roofAssessment && (
-          <RoofAssessment
-            key={model.request}
-            controller={assessmentDialog}
+              <MenuItem
+                value="open"
+                data-agent-confirm="Choose a CityJSON file from your device"
+              >
+                Open CityJSON…
+              </MenuItem>
+              {model && (
+                <>
+                  <MenuItem value="fit">Zoom to model</MenuItem>
+                  <MenuItem value="remove">Remove model</MenuItem>
+                </>
+              )}
+              {model?.roofAssessment && (
+                <>
+                  <MenuSeparator />
+                  <MenuGroup aria-describedby={roofCountsId}>
+                    <MenuGroupLabel>Roof surfaces</MenuGroupLabel>
+                    <p className="debug-roof-counts" id={roofCountsId}>
+                      {roofCountSummary(model.roofAssessment)}
+                    </p>
+                    <MenuItem value="assessment">Roof assessment</MenuItem>
+                  </MenuGroup>
+                </>
+              )}
+            </MenuContent>
+          </Menu>
+          {model?.roofAssessment && (
+            <RoofAssessment
+              key={model.request}
+              controller={assessmentDialog}
+              assessment={model.roofAssessment}
+              appliedRules={model.roofRules}
+              onApplyRules={applyRoofRules}
+              combinations={model.combinations}
+              onCalculateCombinations={calculateCombinations}
+            />
+          )}
+          {model?.roofAssessment?.buildings.length > 0 && (
+            <SegmentedControl
+              aria-label="Selection"
+              className="selection-switch"
+              value={selectionMode}
+              onValueChange={(next) => {
+                if (next) setSelectionMode(next);
+              }}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="buildings">
+                Buildings
+              </SegmentedControlItem>
+              <SegmentedControlItem value="surfaces">
+                Roof surfaces
+              </SegmentedControlItem>
+            </SegmentedControl>
+          )}
+        </div>
+        {model?.roofAssessment?.buildings.length > 0 && (
+          <BuildingInspector
+            key={`inspector-${model.request}`}
+            dataset={model.dataset}
+            viewer={model.viewer}
             assessment={model.roofAssessment}
             appliedRules={model.roofRules}
-            onApplyRules={applyRoofRules}
-            combinations={model.combinations}
-            onCalculateCombinations={calculateCombinations}
+            initialFunction={
+              model.field?.rooftopFunction ? model.field.key : "mobility"
+            }
+            selectionMode={selectionMode}
           />
         )}
       </div>
@@ -365,8 +406,14 @@ export default function Explorer() {
               })
             }
           />
-          <FilterControls key={model.request} model={model} />
           <div className="map-footer">
+            <FilterControls
+              key={model.request}
+              model={model}
+              onFieldChange={(field) =>
+                setModel((current) => ({ ...current, field }))
+              }
+            />
             <MapAttribution viewer={model.viewer} />
           </div>
         </>

@@ -1,0 +1,127 @@
+/* The inspector sits in the left column below the app heading and takes the
+   full remaining height; its content scrolls inside the panel. */
+.explorer .app-side .building-inspector[data-slot="dialog-content"] {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: min(34rem, calc(100vw - 2 * var(--app-inset)));
+  height: auto;
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+}
+
+.observation-controls,
+.capacity-totals {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.building-inspector .assessment-rules {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
+/* Keep the inspector content in a single column: the panel is much narrower
+   than the full-width assessment dialog that shares these classes. */
+.building-inspector .rule-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.building-inspector .rule-workspace aside {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+.surface-inspection {
+  margin-block-start: 0.875rem;
+}
+.inspector-scores {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: 0.75rem;
+}
+.inspector-scores [data-slot="button"] {
+  display: block;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  font-size: 0.8rem;
+  padding: 0.5rem 0.75rem;
+  border-color: var(--app-edge);
+}
+.inspector-scores [data-slot="button"][aria-pressed="true"] {
+  background: var(--app-surface-soft);
+  box-shadow: inset 0 0 0 1px var(--app-focus);
+  border-color: var(--app-focus);
+}
+.inspector-scores strong,
+.capacity-totals strong {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 650;
+  color: var(--app-ink);
+}
+.capacity-totals {
+  font-size: 0.8rem;
+  color: var(--app-muted);
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--app-surface-soft);
+  border-radius: var(--app-radius);
+}
+.capacity-totals > div:last-child {
+  margin-inline-start: auto;
+}
+.surface-inspection details ul {
+  list-style: disc;
+  margin-inline-start: 1.25rem;
+  font-size: 0.8125rem;
+}
+.observation-controls [data-slot="field"] {
+  flex-direction: row;
+  align-items: center;
+}
+.observation-controls [data-slot="number-input-control"] {
+  width: 7rem;
+}
+.score-formula,
+.surface-inspection .score-formula {
+  font:
+    0.8125rem / 1.6 ui-monospace,
+    monospace;
+  color: var(--app-ink);
+}
+.membership-graph[data-inspecting="true"] svg {
+  cursor: ew-resize;
+  touch-action: none;
+}
+.membership-graph[data-inspecting="true"] [data-function] {
+  pointer-events: none;
+}
+@media (max-width: 38rem) {
+  .inspector-scores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .capacity-totals > div:last-child {
+    margin-inline-start: 0;
+  }
+}
+
+.assessment-warnings span {
+  display: block;
+  color: var(--app-muted);
+}
+
+.assessment-warnings {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--app-warning);
+  border-radius: var(--app-radius);
+  font-size: 0.875rem;
+}

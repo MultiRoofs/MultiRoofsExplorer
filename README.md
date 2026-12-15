@@ -41,6 +41,13 @@ faces.
 When a rooftop function is selected, **Load-bearing check** in **Filters**
 limits map coloring to roofs that pass the check for that function.
 
+Click a LoD2.2 roof surface in a MultiRoofs model to open the **Building inspector**,
+or choose **MultiRoofs → Building inspector** to browse buildings and surfaces.
+Select a rooftop function and a criterion to see how its observed value affects
+capacity. Drag along the graph or enter a **Test value** to preview a change.
+The original observations, map colors and applied rules stay unchanged. Choose
+**Use observed value** to clear the preview.
+
 Use **MultiRoofs → Roof assessment → Rules** to edit the scoring curves across
 all surfaces. **Apply parameters** recalculates capacities and clears previous
 combination results. Recalculate layouts in the **Combinations** tab.

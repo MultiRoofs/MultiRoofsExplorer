@@ -42,10 +42,10 @@ const previewModelColors = {
   missingColor: previewColor,
 };
 
-export function FilterControls({ model }) {
+export function FilterControls({ model, onFieldChange }) {
   const { dataset, viewer, roofAssessment, roofRules } = model;
   const layer = viewer.cityLayer;
-  const [field, setField] = useState(null);
+  const field = model.field ?? null;
   const [loadBearingOnly, setLoadBearingOnly] = useState(true);
   const [filters, setFilters] = useState([]);
   const [previewFilters, setPreviewFilters] = useState(null);
@@ -88,7 +88,7 @@ export function FilterControls({ model }) {
         dataset={dataset}
         groups={groups}
         field={field}
-        onFieldChange={setField}
+        onFieldChange={onFieldChange}
         matches={matches}
         previewColors={previewFilters ? previewModelColors : null}
         layer={layer}

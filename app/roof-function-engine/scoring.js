@@ -204,23 +204,46 @@ function evaluateRoofFunction(functionKey, roof, rules, warnings) {
     });
   }
 
-  const requirementScores = requirements.map(
-    (requirement) => requirement.score,
-  );
-  const knownRequirementCount = requirementScores.filter(
-    (requirementScore) => requirementScore !== null,
-  ).length;
-  const {
-    preferences,
-    knownCount: knownPreferenceCount,
-    factor: preferenceFactor,
-  } = evaluatePreferences(
+  const preferences = evaluatePreferences(
     functionKey,
     roof.building?.attributes,
     rules,
     warnings,
     location,
   );
+  return scoreFunction(requirements, preferences, rules.feasibilityThreshold);
+}
+
+// Shared parts use the same parent preference scores as the recorded result.
+export function previewObservation(result, attribute, value, threshold) {
+  const requirements = result.requirements.map((item) =>
+    item.attribute === attribute
+      ? { ...item, value, score: trapezoidMembership(item.trapezoid, value) }
+      : item,
+  );
+  return scoreFunction(
+    requirements,
+    {
+      preferences: result.preferences,
+      factor: result.preferenceFactor,
+      knownCount: result.preferences.filter((item) => item.score !== null)
+        .length,
+    },
+    threshold,
+  );
+}
+
+function scoreFunction(
+  requirements,
+  { preferences, knownCount: knownPreferenceCount, factor: preferenceFactor },
+  threshold,
+) {
+  const requirementScores = requirements.map(
+    (requirement) => requirement.score,
+  );
+  const knownRequirementCount = requirementScores.filter(
+    (requirementScore) => requirementScore !== null,
+  ).length;
   const capacity = computeCapacity(requirementScores, preferenceFactor);
   const certainty = computeCertainty(
     knownRequirementCount + knownPreferenceCount,
@@ -231,7 +254,7 @@ function evaluateRoofFunction(functionKey, roof, rules, warnings) {
     status: computeStatus(
       capacity,
       knownRequirementCount < requirements.length,
-      rules.feasibilityThreshold,
+      threshold,
     ),
     certainty,
     certaintyLevel: computeCertaintyLabel(certainty),

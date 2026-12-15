@@ -69,16 +69,36 @@
   visibility: hidden;
 }
 
-.app-heading {
+.app-side {
   position: absolute;
   inset-block-start: var(--app-inset);
   inset-inline-start: var(--app-inset);
+  /* Stop above the bottom bar (analysis controls + attribution). */
+  inset-block-end: calc(var(--app-inset) + 3.5rem);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2 * var(--app-inset));
+  pointer-events: none;
+}
+
+.app-side > * {
+  pointer-events: auto;
+}
+
+.app-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 
 .brand-button,
 .map-navigation,
 .map-attribution,
-.analysis-controls {
+.analysis-controls,
+.selection-switch {
   border: 1px solid var(--app-edge);
   border-radius: var(--app-radius);
   background: var(--app-raised-surface);
@@ -255,10 +275,15 @@
   position: absolute;
   inset-inline: var(--app-inset);
   inset-block-end: var(--app-inset);
+  z-index: 1;
   display: flex;
   align-items: flex-end;
   gap: var(--app-inset);
   pointer-events: none;
+}
+
+.map-footer > * {
+  pointer-events: auto;
 }
 
 .landing {
@@ -819,19 +844,9 @@
   background: var(--app-raised-surface);
 }
 
-.assessment-body small,
-.assessment-warnings span {
+.assessment-body small {
   display: block;
   color: var(--app-muted);
-}
-
-.assessment-warnings {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--app-warning);
-  border-radius: var(--app-radius);
-  font-size: 0.875rem;
 }
 
 .map-toasts [data-type="error"] {
@@ -885,14 +900,10 @@
 
 .analysis-controls {
   --analysis-button-size: 2.125rem;
-  position: absolute;
-  inset-block-end: var(--app-inset);
-  inset-inline-start: var(--app-inset);
-  z-index: 1;
   display: flex;
   align-items: stretch;
   width: fit-content;
-  max-width: calc(100% - 3.5rem - 2 * var(--app-inset));
+  max-width: calc(100% - 3.5rem);
 }
 
 .analysis-controls,

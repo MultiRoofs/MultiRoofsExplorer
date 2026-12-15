@@ -499,6 +499,16 @@ test("navigates the map with the keyboard and draggable compass", async ({
   await expect(navigation.locator('button[tabindex="0"]')).toHaveCount(1);
   await page.getByRole("button", { name: "MultiRoofs" }).focus();
   await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("radio", { name: "Roof surfaces" }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("radio", { name: "Buildings" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    page.getByRole("radio", { name: "Roof surfaces" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(zoomIn).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(zoomOut).toBeFocused();
@@ -1480,7 +1490,7 @@ test("requires every enabled range filter to pass", async ({ page }) => {
   await expect(filterButton).toBeFocused();
 });
 
-test("applies roof assessment rules and combinations after import", async ({
+test("inspects roof observations and applies assessment rules", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 550, height: 660 });
@@ -1527,6 +1537,56 @@ test("applies roof assessment rules and combinations after import", async ({
     await expect(dialog).toBeVisible();
     return dialog;
   }
+
+  const inspector = page.getByRole("dialog", { name: "Building inspector" });
+  await expect(inspector).toBeHidden();
+  await trigger.click();
+  await expect(
+    roofGroup.getByRole("menuitem", { name: "Building inspector" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  async function clickBuilding() {
+    const { width, height } = page.viewportSize();
+    await page.mouse.click(width / 2, height / 2);
+    await expect(inspector).toBeVisible();
+  }
+
+  await clickBuilding();
+  const snapshot = await page.evaluate(() =>
+    window.appTools.get("snapshot")({}),
+  );
+  const entries = snapshot.structuredContent ?? snapshot;
+  expect(entries.some((entry) => entry.label === "Building")).toBe(false);
+  for (const label of ["Roof surface", "Rooftop function"]) {
+    expect(entries.find((entry) => entry.label === label)?.actions).toContain(
+      "setValue",
+    );
+  }
+  expect(
+    entries.find((entry) => entry.label === "Building inspector")?.buttons,
+  ).toContain("Close");
+  await act("Roof surface", "setValue", ["east · Geometry 0 · Surface 0"]);
+  await act("Rooftop function", "setValue", ["Utilities"]);
+  const slope = inspector.getByRole("button", { name: /^Roof slope/ });
+  await expect(slope).toContainText("1.00");
+  await slope.click();
+  const testValue = inspector.getByRole("textbox", {
+    name: "Test value (degrees)",
+  });
+  await expect(testValue).toHaveValue("0.4");
+  await act("Test value (degrees)", "setValue", [64]);
+  await expect(slope).toContainText("0.20");
+  await expect(inspector.getByText("Observed capacity")).toContainText("1.00");
+  await inspector.getByRole("button", { name: "Use observed value" }).click();
+  await expect(testValue).toHaveValue("0.4");
+  await inspector.getByText("Building summary", { exact: true }).click();
+  const utilities = inspector.getByRole("row", { name: /^Utilities/ });
+  await expect(utilities).toContainText("1 Feasible · 1 Unscored");
+  await expect(
+    inspector.getByText("The building’s load-bearing capacity is unknown."),
+  ).toBeVisible();
+  await inspector.getByRole("button", { name: "Close" }).click();
 
   const assessment = await openDialog("Roof assessment");
   await page.setViewportSize({ width: 1400, height: 2000 });
@@ -1645,6 +1705,23 @@ test("applies roof assessment rules and combinations after import", async ({
   await expect(calculate).toBeDisabled();
   await assessment.getByRole("button", { name: "Close" }).click();
   await expect(trigger).toBeFocused();
+
+  await clickBuilding();
+  await act("Roof surface", "setValue", ["east · Geometry 0 · Surface 0"]);
+  await act("Rooftop function", "setValue", ["Utilities"]);
+  await expect(slope).toContainText("0.20");
+
+  await inspector.getByRole("button", { name: "Close" }).click();
+  await dropModel(
+    page.getByRole("main"),
+    "no-roof.city.json",
+    cityJson([4.47, 51.917, 0], { roof: false }),
+  );
+  await clickBuilding();
+  await expect(inspector.getByText("No LoD2.2 roof surfaces.")).toBeVisible();
+  await expect(
+    inspector.getByRole("button", { name: "Roof surface" }),
+  ).toHaveCount(0);
 });
 
 test("uses fixed palettes for rooftop functions", async ({ page }) => {
