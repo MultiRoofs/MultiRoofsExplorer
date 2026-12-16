@@ -1891,7 +1891,18 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   const clear = widget.getByRole("button", { name: "Clear colormap" });
   const toolbar = page.getByRole("toolbar", { name: "Colormap controls" });
   const palette = toolbar.getByRole("combobox", { name: "Color palette" });
-  await expect(field).toHaveText("Choose a rooftop function");
+  await expect(field).toHaveText("Color by rooftop function");
+  expect(
+    await field.locator(".field-selection").evaluate((element) => {
+      const lineHeight = Number.parseFloat(
+        getComputedStyle(element).lineHeight,
+      );
+      return (
+        element.scrollWidth <= element.clientWidth &&
+        element.scrollHeight <= Math.ceil(lineHeight)
+      );
+    }),
+  ).toBe(true);
   await expect(clear).toHaveCount(0);
   await expect(toolbar).toBeHidden();
   await expect(
@@ -2169,6 +2180,11 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   const groundSwatchBox = await groundSwatch.boundingBox();
   const wallSwatchBox = await wallSwatch.boundingBox();
   const categoriesBox = await categories.boundingBox();
+  expect(categoriesBox.width).toBeLessThan(160);
+  await expect(categories.locator(".category-list")).toHaveCSS(
+    "overflow-x",
+    "visible",
+  );
   expect(categoriesBox.x + categoriesBox.width).toBeLessThanOrEqual(
     (await toolbar.boundingBox()).x,
   );
@@ -2235,11 +2251,16 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   expect(
     await longLabel.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
-      const list = element.closest("ul").getBoundingClientRect();
+      const listElement = element.closest("ul");
+      const list = listElement.getBoundingClientRect();
+      const clippedRight =
+        getComputedStyle(listElement).overflowX === "visible"
+          ? window.innerWidth
+          : list.right;
       return (
         element.scrollHeight <= element.clientHeight &&
         bounds.top >= list.top &&
-        bounds.right <= list.right
+        bounds.right <= clippedRight
       );
     }),
   ).toBe(true);
@@ -2272,7 +2293,7 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   await expect(toolbar).toBeHidden();
   await expect(legend).toBeHidden();
   await expect(field).toBeFocused();
-  await expect(field).toHaveText("Choose a rooftop function");
+  await expect(field).toHaveText("Color by rooftop function");
   await expect
     .poll(async () => (await renderedRoof()).equals(defaultRoof))
     .toBe(true);
@@ -2305,17 +2326,17 @@ test("colors object and semantic surface fields and resets on replacement", asyn
   await paletteMenu.getByRole("option", { name: "Blues", exact: true }).click();
   await expect(palette).toHaveText("Blues");
   await dropModel(map, "replacement.city.json", JSON.stringify(source));
-  await expect(field).toHaveText("Choose a rooftop function");
+  await expect(field).toHaveText("Color by rooftop function");
   await expect(toolbar).toBeHidden();
   await expect(clear).toHaveCount(0);
   const emptyFieldBox = await field.boundingBox();
   expect(emptyFieldBox).toEqual(await widget.boundingBox());
   expect(
     await field.locator(".field-selection").evaluate((element) => {
-      return (
-        element.scrollWidth <= element.clientWidth &&
-        element.scrollHeight <= element.clientHeight
+      const lineHeight = Number.parseFloat(
+        getComputedStyle(element).lineHeight,
       );
+      return element.scrollHeight <= Math.ceil(lineHeight);
     }),
   ).toBe(true);
   await dropModel(

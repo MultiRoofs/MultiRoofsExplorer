@@ -239,9 +239,64 @@ function CategoryColor({ category, onColorChange }) {
 }
 
 function CategoryLegend({ model, onCategoryColorChange }) {
+  const legendRef = useRef(null);
+  const listRef = useRef(null);
+  const [overflow, setOverflow] = useState(null);
+
+  useEffect(() => {
+    const legend = legendRef.current;
+    const list = listRef.current;
+    if (!legend || !list) return;
+    function measure() {
+      const items = [...list.children];
+      if ((!model.categories.length && !model.missingCount) || !items.length) {
+        setOverflow(null);
+        return;
+      }
+      const style = getComputedStyle(list);
+      const padStart = Number.parseFloat(style.paddingInlineStart) || 0;
+      let minLeft = Number.POSITIVE_INFINITY;
+      let maxRight = Number.NEGATIVE_INFINITY;
+      for (const item of items) {
+        minLeft = Math.min(minLeft, item.offsetLeft);
+        maxRight = Math.max(maxRight, item.offsetLeft + item.offsetWidth);
+      }
+      const contentWidth = maxRight - minLeft + 2 * padStart;
+      if (contentWidth <= legend.clientWidth + 1) {
+        setOverflow((current) => (current === null ? current : null));
+        return;
+      }
+      let overhang = 0;
+      for (const label of list.querySelectorAll(
+        ".category-label[data-angled]",
+      )) {
+        overhang = Math.max(overhang, label.offsetHeight * Math.SQRT1_2);
+      }
+      const next = Math.ceil(overhang);
+      setOverflow((current) => (current === next ? current : next));
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(legend);
+    return () => observer.disconnect();
+  }, [model.categories, model.missingCount]);
+
   return (
-    <figure className="category-legend" aria-label="Category colors">
-      <ul className="category-list">
+    <figure
+      ref={legendRef}
+      className="category-legend"
+      aria-label="Category colors"
+    >
+      <ul
+        ref={listRef}
+        className="category-list"
+        data-overflow={overflow !== null ? "" : undefined}
+        style={
+          overflow
+            ? { "--category-label-overhang": `${overflow}px` }
+            : undefined
+        }
+      >
         {model.categories.map((category) => (
           <li key={category.key}>
             <span
@@ -251,13 +306,15 @@ function CategoryLegend({ model, onCategoryColorChange }) {
             >
               {category.label}
             </span>
-            <CategoryColor
-              category={category}
-              onColorChange={
-                onCategoryColorChange &&
-                ((color) => onCategoryColorChange(category.index, color))
-              }
-            />
+            <span className="category-swatch">
+              <CategoryColor
+                category={category}
+                onColorChange={
+                  onCategoryColorChange &&
+                  ((color) => onCategoryColorChange(category.index, color))
+                }
+              />
+            </span>
           </li>
         ))}
         {model.missingCount > 0 && (
@@ -265,7 +322,9 @@ function CategoryLegend({ model, onCategoryColorChange }) {
             <span className="category-label" data-angled="">
               Missing
             </span>
-            <ColorSwatch color={missingAttributeColor} />
+            <span className="category-swatch">
+              <ColorSwatch color={missingAttributeColor} />
+            </span>
           </li>
         )}
       </ul>
@@ -401,7 +460,7 @@ export function AttributeColormap({
         treeLabel="Coloring options"
         placeholder={
           groups.some((group) => group.value === rooftopFunctionGroup)
-            ? "Choose a rooftop function"
+            ? "Color by rooftop function"
             : "Choose an attribute"
         }
         groups={groups}
